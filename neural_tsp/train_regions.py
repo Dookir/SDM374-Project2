@@ -253,8 +253,10 @@ def train(args):
         quality = (regret, -link_recall)
         print(f"epoch={epoch + 1} train={running / len(groups):.6f} "
               f"validation_relative_regret={regret:.8f} validation_link_recall={link_recall:.4f}", flush=True)
-        if quality < best_quality:
-            best_quality = quality
+        selected = (quality < best_quality if args.checkpoint_epoch is None
+                    else epoch + 1 == args.checkpoint_epoch)
+        best_quality = min(best_quality, quality)
+        if selected:
             temporary = args.output.with_suffix(".tmp")
             torch.save({"network": model.state_dict(), "epoch": epoch + 1, "kind": "region",
                         "training_ids": all_training, "validation_ids": all_validation},
@@ -313,6 +315,9 @@ def main():
     train_parser.add_argument("--epochs", type=int, default=16)
     train_parser.add_argument("--seed", type=int, default=0)
     train_parser.add_argument("--attempts", type=int, default=3)
+    train_parser.add_argument("--deterministic", action="store_true")
+    train_parser.add_argument("--checkpoint-epoch", type=int,
+                              help="Retain the weights from this historically selected epoch")
     benchmark_parser = commands.add_parser("benchmark")
     benchmark_parser.add_argument("--data", type=Path, required=True)
     benchmark_parser.add_argument("--model", type=Path)
@@ -327,6 +332,13 @@ def main():
             parser.error("Expected positive search parameters and at least three cities")
     elif args.attempts < 1:
         parser.error("Expected at least one repair attempt")
+    if args.command == "fit":
+        if args.epochs < 1 or (args.checkpoint_epoch is not None and
+                              not 1 <= args.checkpoint_epoch <= args.epochs):
+            parser.error("Expected positive training epochs and a checkpoint epoch within that range")
+        if args.deterministic:
+            from .reproducibility import enable_determinism
+            enable_determinism(args.seed)
     torch.set_num_threads(2)
     {"prepare": prepare, "fit": train, "benchmark": benchmark}[args.command](args)
 

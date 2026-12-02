@@ -1,0 +1,38 @@
+{
+  "version": "quality-v1",
+  "evaluated_source_commit": "56441b555c6b09cd129d31f5db87eafa3d5560a4",
+  "asset_manifest_sha256": "1312d25c59413a7df061a29ed19e9deb9847b88ea4038dc0b425507d20e2f42f",
+  "runtime": {
+    "python": "3.8.13",
+    "torch": "1.13.0a0+08820cb",
+    "cuda": "11.7",
+    "cudnn": 8401,
+    "static": {"numpy": "1.22.4", "scipy": "1.6.3"},
+    "region": {"numpy": "1.24.4", "scipy": "1.10.1"}
+  },
+  "static": {
+    "seed": 0,
+    "epochs": 4,
+    "checkpoint_epoch": 1,
+    "learning_rate": 0.0003,
+    "validate_count": 8
+  },
+  "region_initial": {
+    "seed": 0,
+    "epochs": 12,
+    "checkpoint_epoch": 1,
+    "attempts": 3
+  },
+  "region_final": {
+    "seed": 0,
+    "epochs": 16,
+    "checkpoint_epoch": 4,
+    "attempts": 3
+  },
+  "published_tsp1000_flags": [
+    "--mode", "quality", "--quality-policy", "hybrid", "--augmentations", "1",
+    "--seconds", "3.5", "--quality-seeds", "2", "--quality-regions", "24",
+    "--quality-attempts", "5", "--quality-passes", "2", "--local-seconds", "1",
+    "--merge-seconds", "10"
+  ]
+}

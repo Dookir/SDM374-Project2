@@ -22,7 +22,11 @@ class EdgeNetwork(nn.Module):
     def encode(self, edges, nodes, features):
         h = self.embed(nodes)
         parts = tuple(zip(edges.T.split(self.chunk), features.split(self.chunk)))
-        degree = torch.bincount(edges.flatten(), minlength=len(h)).clamp_min(1)[:, None]
+        endpoints = edges.flatten()
+        if edges.is_cuda and torch.are_deterministic_algorithms_enabled():
+            # The locked CUDA build does not expose a deterministic bincount.
+            endpoints = endpoints.cpu()
+        degree = torch.bincount(endpoints, minlength=len(h)).to(h.device).clamp_min(1)[:, None]
         for message, update, norm in zip(self.messages, self.updates, self.norms):
             aggregate = torch.zeros_like(h)
             for pair, attrs in parts:

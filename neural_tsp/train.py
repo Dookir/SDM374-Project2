@@ -196,7 +196,7 @@ def fit(args, lkh):
         raise ValueError("Prepare both training and validation instances")
     rng = np.random.default_rng(args.seed)
 
-    def stage(name, epochs, paths, loss_fn, mode):
+    def stage(name, epochs, paths, loss_fn, mode, checkpoint_epoch=None):
         best = (float("inf"), float("inf"))
         checkpoint = args.output / f"{name}.pt"
         with (args.output / f"{name}.csv").open("w") as handle:
@@ -222,13 +222,19 @@ def fit(args, lkh):
                     optimizer.step()
                     total += loss.detach()
                 network.eval()
-                gap, elapsed = validation_gap(network, device, lkh, validation, args, mode)
                 mean_loss = float(total) / len(sequence)
-                print(f"{name} epoch={epoch} loss={mean_loss:.4f} validation_gap={gap:.4f}%", flush=True)
+                if checkpoint_epoch is None:
+                    gap, elapsed = validation_gap(network, device, lkh, validation, args, mode)
+                    selected = (gap, mean_loss) < best
+                    best = min(best, (gap, mean_loss))
+                    print(f"{name} epoch={epoch} loss={mean_loss:.4f} validation_gap={gap:.4f}%", flush=True)
+                else:
+                    gap, elapsed = None, None
+                    selected = epoch == checkpoint_epoch
+                    print(f"{name} epoch={epoch} loss={mean_loss:.4f}", flush=True)
                 writer.writerow([epoch, mean_loss, gap, elapsed])
                 handle.flush()
-                if (gap, mean_loss) < best:
-                    best = (gap, mean_loss)
+                if selected:
                     torch.save({"network": network.state_dict(), "epoch": epoch, "gap": gap,
                                 "stage": name}, checkpoint.with_suffix(".tmp"))
                     checkpoint.with_suffix(".tmp").replace(checkpoint)
@@ -238,7 +244,9 @@ def fit(args, lkh):
         network.load_state_dict(torch.load(args.output / "static.pt", map_location=device)["network"])
     else:
         stage("static", args.static_epochs, training, lambda entry: static_example(network, device, entry),
-              "static")
+              "static", args.static_checkpoint_epoch)
+    if args.static_checkpoint_epoch is not None:
+        return
     fingerprint = hashlib.sha256((args.output / "static.pt").read_bytes()).hexdigest()[:16]
     repair_dir = args.output / "repair_labels" / fingerprint
     repair_dir.mkdir(parents=True, exist_ok=True)
@@ -264,8 +272,8 @@ def fit(args, lkh):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("prepare", "fit"))
-    parser.add_argument("--lkh", required=True)
-    parser.add_argument("--scratch", required=True)
+    parser.add_argument("--lkh")
+    parser.add_argument("--scratch")
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--device", default="cuda")
@@ -288,13 +296,25 @@ def main():
     parser.add_argument("--validation-seconds", type=float, default=1.0)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--deterministic", action="store_true")
+    parser.add_argument("--static-checkpoint-epoch", type=int,
+                        help="Replay only static training and retain this historically selected epoch")
     args = parser.parse_args()
-    lkh = LKH(args.lkh, args.scratch)
+    replay = args.static_checkpoint_epoch is not None
+    if replay and (args.action != "fit" or args.resume_static or
+                   not 1 <= args.static_checkpoint_epoch <= args.static_epochs):
+        parser.error("A fixed static checkpoint requires fit from scratch and a valid epoch")
+    if not replay and (not args.lkh or not args.scratch):
+        parser.error("--lkh and --scratch are required for label generation or search validation")
+    lkh = None if replay else LKH(args.lkh, args.scratch)
     if args.action == "prepare":
         prepare(args, lkh)
     else:
         if args.output is None or min(args.static_epochs, args.repair_epochs, args.validate_count) < 1:
             parser.error("fit requires an output directory and positive epoch/validation counts")
+        if args.deterministic:
+            from .reproducibility import enable_determinism
+            enable_determinism(args.seed)
         fit(args, lkh)
 
 

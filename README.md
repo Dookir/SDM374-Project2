@@ -25,6 +25,8 @@ dev=/nfs1/datasets/ttpl/data/TSP/val/validation_TSP1000_n128.txt
 
 ## 训练与评估
 
+复训已评测的性能优先版请使用 [冻结版复现说明](repro/README.md) 和随提交包附带的训练标签。以下另列开发实验命令。
+
 ```bash
 /opt/conda/bin/python -m neural_tsp.train prepare \
   --lkh "$lkh" --scratch "$TMPDIR" --data "$dataset" \

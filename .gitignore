@@ -10,5 +10,7 @@ __pycache__/
 /checkpoints/
 /outputs/
 /logs/
+/release/
+/repro/assets/
 *.pt
 *.pth
