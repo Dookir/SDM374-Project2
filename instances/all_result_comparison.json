@@ -1,0 +1,91 @@
+{
+  "scoring": "TSPLIB EUC_2D",
+  "reference": "Concorde proven optimum",
+  "checkpoints": {
+    "static.pt": "f1a0a5e187bff5f32899a0eff4528b514afe7f749cf86b0bfd7900be35e384e6",
+    "region.pt": "da4dd4bc26b8dc412e78405f43a15edc5502e656980d42478dc48655c21a8270"
+  },
+  "instances": [
+    {
+      "file": "example.tsp",
+      "dimension": 20,
+      "optimum_euc_2d": 444,
+      "optimal_tour": [
+        1,
+        9,
+        14,
+        5,
+        20,
+        11,
+        8,
+        18,
+        10,
+        17,
+        3,
+        4,
+        16,
+        13,
+        7,
+        6,
+        15,
+        19,
+        12,
+        2
+      ],
+      "project2": {
+        "tour": [
+          1,
+          2,
+          12,
+          19,
+          15,
+          6,
+          7,
+          13,
+          16,
+          4,
+          3,
+          17,
+          10,
+          18,
+          8,
+          11,
+          20,
+          5,
+          14,
+          9
+        ],
+        "euc_2d_length": 444,
+        "gap_percent": 0.0,
+        "seconds": 1.4195209294557571
+      },
+      "lehd_ttpl": {
+        "tour": [
+          1,
+          9,
+          2,
+          12,
+          19,
+          7,
+          6,
+          13,
+          16,
+          4,
+          3,
+          15,
+          11,
+          17,
+          10,
+          20,
+          8,
+          18,
+          5,
+          14
+        ],
+        "euc_2d_length": 538,
+        "gap_percent": 21.17117117117117,
+        "seconds": 0.8209522580727935
+      }
+    }
+  ]
+}

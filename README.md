@@ -25,7 +25,7 @@ dev=/nfs1/datasets/ttpl/data/TSP/val/validation_TSP1000_n128.txt
 
 ## 训练与评估
 
-复训已评测的性能优先版请使用 [冻结版复现说明](repro/README.md) 和随提交包附带的训练标签。以下另列开发实验命令。
+性能优先版的冻结权重、训练标签和校验文件可从 [GitHub Release](https://github.com/Dookir/SDM374-Project2/releases/tag/project2-quality-v1) 下载。复训步骤见 [冻结版复现说明](repro/README.md)。
 
 ```bash
 /opt/conda/bin/python -m neural_tsp.train prepare \
@@ -48,6 +48,24 @@ dev=/nfs1/datasets/ttpl/data/TSP/val/validation_TSP1000_n128.txt
 `test_tsp.py` 支持 TTPL 的数据文件与 `--problem_size`、`--test_in_tsplib True` 用法。合成集 Gap 使用两组平均长度的比值，TSPLib 使用逐题 Gap 的平均值，输出都用百分数。可选 `--augmentations 8` 会在原始坐标上择优，并在八个视图间分配总搜索预算。TTPL 自带的投影和八视图打分合并由原始基线程序执行。
 
 `python -m neural_tsp.lehd_baseline` 支持从原版 LEHD 或课件 TTPL 保存逐题路线。将其 `routes.jsonl` 传给 `test_tsp.py --baseline-jsonl` 即可计算严格胜率。使用 `run_experiments.sh DATASET CHECKPOINT OUTPUT_DIR BASELINE_SECONDS_PER_INSTANCE` 运行 1×、4×、16× 时间曲线和初始化、原生候选、随机选择消融。将 `PROJECT2_BASELINE` 指向同一数据集的基线路线即可做逐题配对。
+
+### 老师的测试样例
+
+`submit_tsp.py` 直接读取原始 TSPLIB `.tsp` 的 `EUC_2D` 坐标。按命令行给出的文件顺序，将 1 起始的城市编号和两位小数的 Gap 写入 `instances/all_result.txt`。城市编号各出现一次，最终一段隐式回到起点。Gap 使用 Concorde 已证最优值，并用原始坐标逐边取整后复算。提供基线路径时另输出 `all_result_baseline.txt`，两种方法的长度和 Gap 保存在 `all_result_comparison.json`。
+
+20 城市样例的已证最优长度为 444，冻结版为 444（0.00%），课程 LEHD 为 538（21.17%）。[提交路线](instances/all_result.txt) · [基线路线](instances/all_result_baseline.txt) · [详细对比](instances/all_result_comparison.json)
+
+```bash
+export PYTHONPATH=/nfs1/conda/envs/project2-milp
+export TMPDIR=/nfs1/.tmp OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+vendor=/nfs1/code/vendor
+weights=/nfs1/outputs/neural-tsp/releases/project2-quality-v1/Project2-quality-v1/repro/assets/checkpoints/reproducible
+/opt/conda/bin/python -B submit_tsp.py instances/example.tsp \
+  --checkpoint-dir "$weights" --lkh "$vendor/LKH3/LKH" \
+  --eax "$vendor/GA-EAX/eax-quality" --neurolkh "$vendor/NeuroLKH" \
+  --concorde "$vendor/Concorde/concorde" --scratch "$TMPDIR" \
+  --baseline-repo /nfs1/code/ttpl-d9687fc --baseline-weights /nfs1/checkpoints/lehd/tsp100/checkpoint-150.pt
+```
 
 ## 来源
 

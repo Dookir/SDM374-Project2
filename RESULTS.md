@@ -62,6 +62,39 @@ MaskCO 论文在同一参考集上报告 320 次前向为 **0.0071%**，2,560 �
 
 逐题整数长度、Gap 和耗时保存在服务器 `/nfs1/outputs/neural-tsp/quality-v1/iridia-rue1000-200/comparison.csv`，同目录的 `summary.json` 保存全量汇总。
 
+### IRIDIA 公开验证集补测（100 道千城题）
+
+沿用 TSPLIB `EUC_2D` 和 Concorde 已证最优值。排除首批 200 道，用 NumPy PCG64 种子 `20261202` 从其余实例中抽取 100 道，按相同口径逐题计算 Gap 后取平均。[IRIDIA 数据与最优值](https://iridia.ulb.ac.be/supp/IridiaSupp2017-010/)
+
+| 方法 | Average Gap ↓ | 达到已证最优 | 实测秒/题 |
+|---|---:|---:|---:|
+| 课程 LEHD 基线（TTPL 配置） | 2.418585% | 0/100 | 0.41 |
+| **Project 2 新版** | **0.000441%** | **94/100** | 32.49 |
+
+新版相对课程 LEHD **100 胜、0 平、0 负**。逐题结果在服务器 `/nfs1/outputs/neural-tsp/quality-v1/iridia-rue1000-new100/comparison.csv`。
+
+### INViT 非均匀公开验证集（200 道千城题）
+
+使用 NumPy PCG64 种子 `20261201` 从 `clustered1`、`clustered2`、`explosion`、`implosion` 各抽 50 道。两种方法和参考路线均使用原始浮点欧氏距离。公开参考来自 LKH3 的 10 次运行，负 Gap 表示路线短于该参考。[INViT 官方数据](https://github.com/Kasumigaoka-Utaha/INViT) · [INViT 论文](https://proceedings.mlr.press/v235/fang24c.html)
+
+| 方法 | Average Gap ↓ | 课程 `avg_aug_gap` ↓ | 超过／追平／落后于 LKH3 参考 | 实测秒/题 |
+|---|---:|---:|---:|---:|
+| 课程 LEHD 基线（TTPL 配置） | +5.036270% | +3.980275% | 0／0／200 | 0.38 |
+| **Project 2 新版** | **−0.117776%** | **−0.140900%** | **160／32／8** | 32.32 |
+
+Average Gap 是逐题 Gap 的算术平均，课程 `avg_aug_gap` 使用总路线长度与总参考长度的比值。新版相对课程 LEHD **200 胜、0 平、0 负**，四种分布均为 50 胜。逐题结果在服务器 `/nfs1/outputs/neural-tsp/quality-v1/invit-tsp1000-200/comparison.csv`。
+
+### 老师的 20 城市提交样例
+
+对 `example.tsp` 按原始坐标的 `EUC_2D` 评分。Concorde 证明最优长度为 **444**，并用完整图上的整数规划独立复核。冻结版使用可重训的检查点，课程 LEHD 使用 TTPL 的 `projection_1k` 和八视角打分。
+
+| 方法 | 路线长度 | 相对已证最优 Gap |
+|---|---:|---:|
+| 课程 LEHD 基线（TTPL 配置） | 538 | 21.17% |
+| **Project 2 冻结版** | **444** | **0.00%** |
+
+两条路线均恰好访问 20 个城市各一次，长度均包括回到起点的一段。[提交文件](instances/all_result.txt) · [逐项对比](instances/all_result_comparison.json)
+
 ### 课程留出集
 
 数据来自 TTPL 验证文件。1,000 城市使用第 33 至 48 行，5,000 城市使用第 5 至 8 行，10,000 城市使用第 9 至 12 行。课件对照沿用对应尺度的投影和八视图打分。表中为原始浮点欧氏距离及课程 `avg_aug_gap`。
