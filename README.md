@@ -1,6 +1,41 @@
-# Project 2 · 稀疏神经候选边与 LKH
+# Project 2 · 千城 TSP 神经构造
 
-公开实验见 [RESULTS.md](RESULTS.md)。评测入口可用 `--resume` 延续同配置、同顺序的中断任务。
+每个配置独立生成八条完整闭环，按原始坐标的距离择短。输出包含八条路线和选边记录，支持逐边重放。所有发布配置的重建次数为 **0**。
+
+| 配置 | TTPL 公开集 | IRIDIA 均匀留出集 | INViT 非均匀留出集 | TTPL 秒/题 |
+| --- | --- | --- | --- | ---: |
+| 最近邻回程锚点，第 50 步 | 101/128，0.8679% | 157/200，1.4192% | 77/120，3.0889% | 3.36 |
+| 固定右端，第 500 步 | 98/128，0.8949% | 176/200，1.3640% | 82/120，3.0919% | 3.35 |
+| 双端学习选端，第 500 步 | 98/128，0.8957% | 163/200，1.4080% | 80/120，2.8891% | 4.15 |
+| SIL＋几何打分，第 500 步 | 95/128，0.8997% | 158/200，1.3894% | 78/120，3.1206% | 5.22 |
+
+每格为严格胜过课程 LEHD 的题数和该数据集的 Gap。耗时为 RTX 4090 上的单题中位数。发布入口默认使用双端学习选端。上一轮按单视图和八视图共同验收的开发集规则选中了 SIL＋几何打分。
+
+```bash
+gh release download tsp-neural-construct-v1 --repo Dookir/SDM374-Project2 \
+  --pattern '*.pt' --dir model-assets
+python -m pip install -r tsp_neural/requirements-inference.txt
+python -m tsp_neural.released fetch --assets model-assets
+python -m tsp_neural.released solve --model a2-learned --assets model-assets \
+  --device cpu --routes example.routes.json instances/example.tsp
+python -m tsp_neural.closing_submit verify --routes example.routes.json
+```
+
+权重、校验和、样例输出及评测摘要可从 [GitHub Release](https://github.com/Dookir/SDM374-Project2/releases/tag/tsp-neural-construct-v1) 获取。千城批量推理可使用 `--device cuda`。模型 ID、输入格式和课程评分命令见 [发布版使用说明](tsp_neural/README.md#发布版推理)。
+
+## 项目入口
+
+| 要做的事 | 从哪里开始 |
+| --- | --- |
+| 按课程要求提交八视图直接构造 | [发布版推理](tsp_neural/README.md#发布版推理)。课程服务器的锚点及双端实验入口为 `tsp_neural/run_closing.sh`。 |
+| 继续千城神经 TSP 实验 | [训练与评测说明](tsp_neural/README.md)；课程服务器的训练入口是 `tsp_neural/run_course.sh`，进度监控入口是 `tsp_neural/monitor_course.sh`。 |
+| 找千城实验数据和权重 | 课程服务器的训练子集在 `/nfs1/datasets/tsp-neural-v2/`，两份权重在 `/nfs1/checkpoints/tsp-neural-v2/`。完整训练集取自 [MaskCO 固定版本](https://huggingface.co/datasets/Rick242420/MaskCO/resolve/b2b624775f1a88d9b47af21fc6ff49e9d323aba0/tsp/tsp1000_uniform_1.28m_new.npz)。本地样例输出在 `outputs/tsp-neural-v2/`。 |
+| 复现稀疏候选边与 LKH 实验 | 实现在 `neural_tsp/`，下文列出训练与评估命令。冻结版见[复现说明](repro/README.md)，发布包可从 [GitHub Release](https://github.com/Dookir/SDM374-Project2/releases/tag/project2-quality-v1) 取回。 |
+| 检查本地实现 | 在本目录运行 `python3 -m unittest discover -s tests`。 |
+
+## 历史实验 · 稀疏神经候选边与 LKH
+
+历史实验见 [RESULTS.md](RESULTS.md)。评测入口可用 `--resume` 延续同配置、同顺序的中断任务。
 
 输入是 `[N, 2]` 城市坐标，输出是从 0 编号的闭环城市排列。稀疏图包含双向合并的 32 近邻边、Delaunay 边以及保底回路。六层、宽度 128 的图网络先预测静态边分数。初始路线可用神经排序构造、LKH 的 Sierpinski 构造，或者两者择优。搜索阶段保留当前路线边及几何近邻，用固定的三种候选排序产生边组，由修复头预测每组给 LKH 带来的缩短量。每轮以原始浮点坐标验收，保留最短合法回路。
 
