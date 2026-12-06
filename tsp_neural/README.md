@@ -23,6 +23,14 @@ python -m tsp_neural.closing_submit score --routes example.routes.json \
 
 Python API `load_solver(assets, model="a2-learned", device="cpu")` 返回求解器。`solve(coords, mode="square", metric="euclidean")` 输出从城市 0 开始的 0 起始编号排列，`metric="EUC_2D"` 按 TSPLIB 逐边取整。
 
+## 八视图策略与选端头的后续实验
+
+课程服务器运行 `bash tsp_neural/run_gate_next.sh`。任务锁定 128 道新合成验证题及 256 道新合成盲测题，各含一半均匀图与一半四类等量非均匀图。图级查重涵盖训练题、已记录的评测题及其坐标变换。Gap 以离线 LKH3 参考为分母，胜场与课程原版 LEHD 逐题配对。所有候选每题构造八条路线，最终择短。
+
+实验先比较全固定右端、全学习选端、偶数视图学习加奇数视图固定、剩余不超过 256 城才启用学习选端。随后冻结 LEHD 与城市打分头，在 512 道训练图上采集同一前缀的左右分支，用完整回路长度差训练选端头。验证集确定候选后，程序自动运行盲测。选择要求均匀 Gap 退化最多 0.05 个百分点、非均匀宏平均 Gap 降低且非均匀对课程 LEHD 胜场至少持平。
+
+默认输出位于 `/nfs1/outputs/tsp-neural-gate-next`。`status.json` 记录阶段，`validation.json` 和 `blind.json` 含分布级指标、配对区间及实测延迟，`selection.json` 保存进入盲测的策略与权重校验值。使用同一输出目录重启可复用已校验的数据、训练标签和评测结果。
+
 ## 回程锚点、双端生长和神经片段合并
 
 在课程服务器运行 `bash tsp_neural/run_closing.sh`。流水线用种子 `3742028` 锁定 200 道 IRIDIA 和四组各 30 道 INViT。它复现课程 LEHD，训练两条路线，在原开发集上冻结权重，再评测公开集与新留出集。单卡进程与上轮共享设备锁，默认上限 24 小时。设置独立的 `CLOSING_OUTPUT` 后可加 `--smoke` 核验训练、开发集选择和样例提交。

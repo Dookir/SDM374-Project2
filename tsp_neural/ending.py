@@ -43,11 +43,14 @@ def _ids_except(start, n):
 class EndingModel(nn.Module):
     """Return directed committed edges in time order, including the closing edge."""
 
-    def __init__(self, repo, checkpoint, variant):
+    def __init__(self, repo, checkpoint, variant, *, gate_remaining=None):
         super().__init__()
         if variant not in (*ANCHOR, *TWO_END):
             raise ValueError(f"Unknown endpoint model {variant}")
+        if gate_remaining is not None and (variant != TWO_END[2] or gate_remaining < 2):
+            raise ValueError("A remaining-city gate threshold requires a learned two-end model")
         self.variant = variant
+        self.gate_remaining = gate_remaining
         self.lehd = DirectLEHD(repo, checkpoint, unfreeze_blocks=0)
         self.lehd.requires_grad_(False).eval()
         self.heads = nn.ModuleDict({"anchor": _head(6), "city": _head(5), "side": _head(6)})
@@ -140,8 +143,9 @@ class EndingModel(nn.Module):
         return torch.stack(edges, 1)
 
     def _next(self, cache, doubled, available, left, right, step):
-        rows = _rows(cache.points)
-        if self.variant == TWO_END[2] and step > 0 and available.size(1) > 1:
+        remaining = available.size(1)
+        if (self.variant == TWO_END[2] and step > 0 and remaining > 1
+                and (self.gate_remaining is None or remaining <= self.gate_remaining)):
             positions, features = self.side_choices(doubled, available, left, right)
             use_left = self.gate_logit(features) > 0
             pos = torch.where(use_left, positions[:, 0], positions[:, 1])
@@ -151,7 +155,11 @@ class EndingModel(nn.Module):
             pos = (self.city_scores(cache, available, current, target).argmax(1)
                    if available.size(1) > 1 else torch.zeros_like(left))
             use_left = torch.full_like(left, use_left, dtype=torch.bool)
-        nxt = available[rows, pos]
+        return self._commit(available, left, right, pos, use_left)
+
+    @staticmethod
+    def _commit(available, left, right, pos, use_left):
+        nxt = available.gather(1, pos[:, None]).squeeze(1)
         edge = torch.stack((torch.where(use_left, nxt, right), torch.where(use_left, left, nxt)), 1)
         return _remove(available, pos), torch.where(use_left, nxt, left), torch.where(use_left, right, nxt), edge
 

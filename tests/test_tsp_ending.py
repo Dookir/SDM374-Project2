@@ -9,6 +9,9 @@ import torch
 from torch import nn
 
 from tsp_neural.ending import ANCHOR, TWO_END, EndingModel, _branch_labels, teacher_loss, train_ending
+from tsp_neural.gate_training import _paired_completions, train_gate
+from tsp_neural.model import load_checkpoint
+from tsp_neural.train import save_checkpoint
 
 
 class TinyPolicy(nn.Module):
@@ -109,3 +112,63 @@ class EndingTests(unittest.TestCase):
                 control = self.model(ANCHOR[0] if variant == ANCHOR[1] else TWO_END[1]).load_heads(paths[2])
                 for trace in control.construct(self.coords):
                     replay(trace)
+
+    def test_late_gate_keeps_the_fixed_right_prefix(self):
+        torch.manual_seed(29)
+        late = EndingModel(None, None, TWO_END[2], gate_remaining=4)
+        fixed = self.model(TWO_END[0])
+        with torch.no_grad():
+            late.heads["side"][-1].weight.normal_()
+        with patch.object(late, "side_choices", wraps=late.side_choices) as gate:
+            actions = late.construct(self.coords)
+        self.assertEqual(gate.call_count, 3)
+        np.testing.assert_array_equal(actions[:, :8], fixed.construct(self.coords)[:, :8])
+        for trace in actions:
+            replay(trace)
+
+    def test_gate_labels_measure_both_forced_complete_tours(self):
+        model = self.model(TWO_END[2])
+        with torch.no_grad():
+            model.heads["side"][-1].weight.normal_()
+        original = self.coords.astype(np.float64) * np.array([4., 7.])
+        remaining = 5
+        depth = self.coords.shape[1] - remaining - 1
+        features, lengths = _paired_completions(model, torch.from_numpy(self.coords),
+                                                torch.from_numpy(original), remaining)
+        base_gate = model.gate_logit
+        self.assertEqual(features.shape, (len(self.coords), 2, 6))
+        for branch in (0, 1):
+            calls = 0
+
+            def force_one_step(features):
+                nonlocal calls
+                calls += 1
+                if calls == depth:
+                    return features.new_full((len(features),), 1 if branch == 0 else -1)
+                return base_gate(features)
+
+            with patch.object(model, "gate_logit", side_effect=force_one_step):
+                edges = model.construct(self.coords)
+            coords = original[np.arange(len(edges))[:, None, None], edges]
+            expected = np.linalg.norm(coords[:, :, 0] - coords[:, :, 1], axis=2).sum(1)
+            np.testing.assert_allclose(lengths[:, branch].numpy(), expected)
+
+    def test_gate_training_preserves_city_and_resumes(self):
+        model = self.model(TWO_END[2])
+        with tempfile.TemporaryDirectory() as tmp:
+            source, output = Path(tmp) / "old.pt", Path(tmp) / "gate.pt"
+            save_checkpoint(source, family="a2", heads=model.heads.state_dict(), step=500, teacher_states=8000)
+            phases = ((2, 3), (4, 5), (6, 7), (8, 11))
+            kwargs = dict(source_checkpoint=source, data_digest="synthetic", states_per_phase=2,
+                          batch_size=2, uniform_count=4)
+            with patch("tsp_neural.gate_training.REMAINING_PHASES", phases):
+                self.assertEqual(train_gate(model, self.coords, output, **kwargs), output)
+                saved = load_checkpoint(output)
+                self.assertEqual(sum(g["samples"] for g in saved["gate"].values()), 8)
+                for key, tensor in load_checkpoint(source)["heads"].items():
+                    if not key.startswith("side."):
+                        torch.testing.assert_close(saved["heads"][key], tensor, atol=0, rtol=0)
+                routes = model.construct(self.coords)
+                rebuilt = self.model(TWO_END[2])
+                self.assertEqual(train_gate(rebuilt, self.coords, output, **kwargs), output)
+                np.testing.assert_array_equal(rebuilt.construct(self.coords), routes)
