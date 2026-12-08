@@ -5,15 +5,19 @@
 | 配置 | TTPL 公开集 | IRIDIA 均匀留出集 | INViT 非均匀留出集 | TTPL 秒/题 |
 | --- | --- | --- | --- | ---: |
 | 最近邻回程锚点，第 50 步 | 101/128，0.8679% | 157/200，1.4192% | 77/120，3.0889% | 3.36 |
+| 学习回程锚点，第 50 步 | 101/128，0.8679% | 157/200，1.4164% | 76/120，3.1544% | 3.33 |
 | 固定右端，第 500 步 | 98/128，0.8949% | 176/200，1.3640% | 82/120，3.0919% | 3.35 |
 | 双端学习选端，第 500 步 | 98/128，0.8957% | 163/200，1.4080% | 80/120，2.8891% | 4.15 |
 | SIL＋几何打分，第 500 步 | 95/128，0.8997% | 158/200，1.3894% | 78/120，3.1206% | 5.22 |
+| 原版 LEHD 独立八视图 | 97/128，0.8926% | 174/200，1.3802% | 82/120，3.0397% | 2.92 |
 
-每格为严格胜过课程 LEHD 的题数和该数据集的 Gap。耗时为 RTX 4090 上的单题中位数。发布入口默认使用双端学习选端。上一轮按单视图和八视图共同验收的开发集规则选中了 SIL＋几何打分。
+每格为严格胜过课程 LEHD 的题数和该数据集的 Gap。耗时为 RTX 4090 上的单题中位数。发布入口默认使用双端学习选端。它在最新 256 道合成千城盲测上赢课程 LEHD **202 题**，均匀 Gap 为 **1.3903%**，四类非均匀宏平均 Gap 为 **3.6689%**。该轮验证和盲测数据与报告收录于发布包。
 
 ```bash
-gh release download tsp-neural-construct-v1 --repo Dookir/SDM374-Project2 \
-  --pattern '*.pt' --dir model-assets
+gh release download tsp-neural-construct-v2 --repo Dookir/SDM374-Project2 \
+  --pattern 'tsp-neural-construct-v2.zip'
+unzip tsp-neural-construct-v2.zip
+cd tsp-neural-construct-v2
 python -m pip install -r tsp_neural/requirements-inference.txt
 python -m tsp_neural.released fetch --assets model-assets
 python -m tsp_neural.released solve --model a2-learned --assets model-assets \
@@ -21,7 +25,7 @@ python -m tsp_neural.released solve --model a2-learned --assets model-assets \
 python -m tsp_neural.closing_submit verify --routes example.routes.json
 ```
 
-权重、校验和、样例输出及评测摘要可从 [GitHub Release](https://github.com/Dookir/SDM374-Project2/releases/tag/tsp-neural-construct-v1) 获取。千城批量推理可使用 `--device cuda`。模型 ID、输入格式和课程评分命令见 [发布版使用说明](tsp_neural/README.md#发布版推理)。
+发布包包含源码、权重、校验和、六个配置的样例动作记录与评测报告。千城批量推理可使用 `--device cuda`。模型 ID、输入格式和评分命令见使用说明。[GitHub Release](https://github.com/Dookir/SDM374-Project2/releases/tag/tsp-neural-construct-v2) · [发布版使用说明](tsp_neural/README.md#发布版推理)
 
 ## 项目入口
 

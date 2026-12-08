@@ -2,14 +2,16 @@
 
 ## 发布版推理
 
-下载 `tsp-neural-construct-v1` 的 `.pt` 资产到 `model-assets/`，再运行 `python -m tsp_neural.released fetch --assets model-assets` 下载锁定版本的上游 LEHD 主干和推理代码。入口会校验权重和上游文件的 SHA-256。SIL 推理使用同一 Release 内的主干与几何头。依赖见 [requirements-inference.txt](requirements-inference.txt)。
+解压 `tsp-neural-construct-v2.zip` 后进入包目录。`model-assets/` 包含发布权重。运行 `python -m tsp_neural.released fetch --assets model-assets` 下载锁定版本的上游 LEHD 主干和推理代码。入口会校验权重和上游文件的 SHA-256。SIL 推理可直接使用包内主干与几何头。依赖见 [requirements-inference.txt](requirements-inference.txt)。
 
 | `--model` | 已评测配置 |
 | --- | --- |
 | `a2-learned` | 双端学习选端，第 500 步，发布版默认配置 |
 | `a2-right` | 固定右端，第 500 步，共用双端权重 |
 | `a1-anchor-nearest` | 最近邻回程锚点，第 50 步 |
+| `a1-anchor-learned` | 学习回程锚点，第 50 步，共用锚点权重 |
 | `sil-current` | SIL＋几何打分，第 500 步，上一轮冻结选型 |
+| `lehd-original` | 原版 LEHD 主干独立八视图，强对照 |
 
 `released solve` 接收一个或多个 TSPLIB `TYPE: TSP`、`EDGE_WEIGHT_TYPE: EUC_2D` 实例，输出每题的八条原始路线、选边记录和 1 起始的提交路线。提交时可以独立重放生成过程，再通过给定参考长度计算课程 Gap。下面用样例的参考长度 444 评分。
 
@@ -22,6 +24,8 @@ python -m tsp_neural.closing_submit score --routes example.routes.json \
 ```
 
 Python API `load_solver(assets, model="a2-learned", device="cpu")` 返回求解器。`solve(coords, mode="square", metric="euclidean")` 输出从城市 0 开始的 0 起始编号排列，`metric="EUC_2D"` 按 TSPLIB 逐边取整。
+
+发布包里的 `reports/construction-benchmark.json` 汇总 TTPL、IRIDIA 和 INViT 的逐组指标。`reports/gate-next/` 包含新合成验证和盲测数据、选模记录及评测报告。该轮验证未达到升级条件的混合、延迟和重训选端策略列在验证报告中。`examples/` 提供六个发布配置的课程样例和可重放动作记录。
 
 ## 八视图策略与选端头的后续实验
 

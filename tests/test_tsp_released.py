@@ -7,7 +7,7 @@ import unittest
 
 from tsp_neural.closing_submit import generate_routes, verify
 from tsp_neural.evaluate import score_submission
-from tsp_neural.released import BIDIRECTIONAL, load_solver
+from tsp_neural.released import ANCHOR, BIDIRECTIONAL, load_solver
 
 
 class TriangleSolver:
@@ -25,6 +25,16 @@ class ReleasedTests(unittest.TestCase):
             (assets / BIDIRECTIONAL).write_bytes(b"invalid checkpoint")
             with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
                 load_solver(assets)
+
+    def test_learned_anchor_uses_the_shared_anchor_checkpoint(self):
+        with TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(FileNotFoundError, ANCHOR):
+                load_solver(directory, model="a1-anchor-learned")
+
+    def test_original_lehd_requires_only_the_pinned_backbone(self):
+        with TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(FileNotFoundError, "TSPModel.py"):
+                load_solver(directory, model="lehd-original")
 
     def test_verification_and_scoring_accept_relocated_and_legacy_certificates(self):
         with TemporaryDirectory() as directory:

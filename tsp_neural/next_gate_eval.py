@@ -27,6 +27,8 @@ FAMILY_ORDER = ("uniform", *FAMILIES)
 SPLITS = {"validation": (3742029, (64, 16, 16, 16, 16)),
           "blind": (3742030, (128, 32, 32, 32, 32))}
 REFERENCE_SEED = 3742031
+REFERENCE_TIME = 3
+REFERENCE_WALL_TIMEOUT = 12
 COURSE_NATIVE = "course-native"
 RIGHT = "a2-right"
 LEARNED = "a2-learned"
@@ -90,19 +92,22 @@ def lock_json(path, record):
         write_json(path, record)
 
 
-def reference_attempt(executable, scratch, points, seed):
+def reference_attempt(executable, scratch, points, seed, *, retry=False):
     from neural_tsp.search import read_lkh_tour, write_instance
 
+    candidate_set = "ALPHA" if retry else "POPMUSIC"
+    search = ["MOVE_TYPE = 3", "MAX_BREADTH = 5", "PATCHING_C = 0", "PATCHING_A = 0"] if retry else [
+        "MOVE_TYPE = 5", "PATCHING_C = 3", "PATCHING_A = 2"]
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         folder = Path(tmp)
         write_instance(folder / "instance.tsp", points)
         parameters = ["PROBLEM_FILE = instance.tsp", "OUTPUT_TOUR_FILE = result.tour", "RUNS = 1",
-                      "TRACE_LEVEL = 0", "STOP_AT_OPTIMUM = NO", "TIME_LIMIT = 3", f"SEED = {seed}",
-                      "CANDIDATE_SET_TYPE = POPMUSIC", "MAX_CANDIDATES = 20", "SUBGRADIENT = NO",
-                      "MOVE_TYPE = 5", "PATCHING_C = 3", "PATCHING_A = 2", "PRECISION = 1"]
+                      "TRACE_LEVEL = 0", "STOP_AT_OPTIMUM = NO", f"TIME_LIMIT = {REFERENCE_TIME}", f"SEED = {seed}",
+                      f"CANDIDATE_SET_TYPE = {candidate_set}", "MAX_CANDIDATES = 20", "SUBGRADIENT = NO",
+                      "PRECISION = 1", *search]
         (folder / "run.par").write_text("\n".join(parameters) + "\n")
         try:
-            child = subprocess.run([str(executable), "run.par"], cwd=folder, timeout=4, check=False,
+            child = subprocess.run([str(executable), "run.par"], cwd=folder, timeout=REFERENCE_WALL_TIMEOUT, check=False,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             if child.returncode:
                 return None, "error"
@@ -118,13 +123,17 @@ def reference_attempt(executable, scratch, points, seed):
 def label_reference(executable, scratch, entry):
     index, points = entry
     tours, statuses = [], []
-    for run in range(2):
-        tour, status = reference_attempt(executable, scratch, points, REFERENCE_SEED + index * 2 + run)
-        statuses.append(status)
-        if tour is not None:
-            tours.append(tour)
+    for retry in (False, True):
+        for run in range(2):
+            seed = REFERENCE_SEED + index * 2 + run
+            tour, status = reference_attempt(executable, scratch, points, seed, retry=retry)
+            statuses.append(f"retry_{status}" if retry else status)
+            if tour is not None:
+                tours.append(tour)
+        if tours:
+            break
     if not tours:
-        raise RuntimeError(f"Both offline LKH3 reference runs failed at index {index}: {statuses}")
+        raise RuntimeError(f"No valid offline LKH3 reference for index {index}: {statuses}")
     lengths = [path_lengths(points[tour], closed=True) for tour in tours]
     best = int(np.argmin(lengths))
     return tours[best], lengths[best], statuses
@@ -141,8 +150,13 @@ def prepare(root, output, lkh_path, workers, smoke):
                   generator="Independent NumPy synthetic generator inspired by MSVDRP Appendix A.2",
                   generator_sha256=sha256(Path(__file__)),
                   cycler="D16 coordinate fingerprint", reference_metric="euclidean",
-                  reference="best valid original-coordinate length of 2 offline LKH3 calls per graph",
-                  reference_seconds_per_call=3, reference_seed=REFERENCE_SEED,
+                  reference="best original-coordinate length among valid offline LKH3 tours",
+                  reference_attempts=dict(seeds=2, candidate_set="POPMUSIC", limit_seconds=REFERENCE_TIME,
+                                          wall_timeout_seconds=REFERENCE_WALL_TIMEOUT),
+                  reference_retry=dict(trigger="neither initial call returned a valid tour", seeds=2,
+                                       candidate_set="ALPHA", move_type=3, max_breadth=5, patching=False,
+                                       limit_seconds=REFERENCE_TIME, wall_timeout_seconds=REFERENCE_WALL_TIMEOUT),
+                  reference_seed=REFERENCE_SEED,
                   lkh_sha256=sha256(lkh_path), previous_splits_sha256=sha256(previous))
     lock_json(data_dir / "preparation.json", source)
     manifest_path = data_dir / "splits.json"
@@ -169,8 +183,12 @@ def prepare(root, output, lkh_path, workers, smoke):
                 ids.append(instance_id(coords))
                 orbits.append(fingerprint)
         indexed = enumerate(points, 1000 * split_index)
+        labeled = []
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            labeled = list(pool.map(label, indexed))
+            for result in pool.map(label, indexed):
+                labeled.append(result)
+                if len(labeled) % 32 == 0:
+                    print(f"references {name}: {len(labeled)}/{len(points)}", flush=True)
         tours, references, statuses = zip(*labeled)
         path = data_dir / f"{name}.npz"
         save_arrays(path, points=np.stack(points), ids=np.asarray(ids), orbits=np.asarray(orbits),

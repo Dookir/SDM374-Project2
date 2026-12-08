@@ -12,6 +12,7 @@ from .closing_decode import ClosingSolver
 from .closing_submit import generate_routes
 from .construction_data import sha256
 from .direct_decode import DirectSolver
+from .direct_lehd import DirectLEHD
 from .ending import EndingModel
 from .geometry import GeometrySIL
 
@@ -42,8 +43,13 @@ WEIGHTS = {
     SIL: "681c832a1dddf1960668b22c4604930d1dd7feab91caa4c76add16ac2f0078f5",
     GEOMETRY: "eff70a5e898afde0231f2975f330e5cc7b6df50abf57f3799bc33af9d924e24b",
 }
-MODEL_HEAD = {"a2-learned": BIDIRECTIONAL, "a2-right": BIDIRECTIONAL, "a1-anchor-nearest": ANCHOR}
-MODELS = (*MODEL_HEAD, "sil-current")
+MODEL_HEAD = {
+    "a2-learned": BIDIRECTIONAL,
+    "a2-right": BIDIRECTIONAL,
+    "a1-anchor-nearest": ANCHOR,
+    "a1-anchor-learned": ANCHOR,
+}
+MODELS = (*MODEL_HEAD, "sil-current", "lehd-original")
 
 
 def fetch_lehd(assets):
@@ -94,12 +100,16 @@ def load_solver(assets, model="a2-learned", device="cpu"):
     if model == "sil-current":
         constructor = GeometrySIL(weight(SIL), weight(GEOMETRY)).to(device).eval()
         return ClosingSolver(baseline=DirectSolver(constructor, amp=True))
-    head = weight(MODEL_HEAD[model])
+    head = weight(MODEL_HEAD[model]) if model in MODEL_HEAD else None
     ttpl = assets / "ttpl"
     folder = ttpl / "lehd" / "TSP"
     for name, (_, digest) in TTPL_FILES.items():
         _asset(folder / name, digest, "Run python -m tsp_neural.released fetch --assets DIR.")
-    constructor = EndingModel(ttpl, folder / "checkpoint-150.pt", model).load_heads(head)
+    backbone = folder / "checkpoint-150.pt"
+    if model == "lehd-original":
+        constructor = DirectLEHD(ttpl, backbone).to(device).eval()
+        return ClosingSolver(baseline=DirectSolver(constructor))
+    constructor = EndingModel(ttpl, backbone, model).load_heads(head)
     return ClosingSolver(constructor.to(device).eval(), view_batch=64)
 
 
