@@ -11,7 +11,7 @@
 | SIL＋几何打分，第 500 步 | 95/128，0.8997% | 158/200，1.3894% | 78/120，3.1206% | 5.22 |
 | 原版 LEHD 独立八视图 | 97/128，0.8926% | 174/200，1.3802% | 82/120，3.0397% | 2.92 |
 
-每格为严格胜过课程 LEHD 的题数和该数据集的 Gap。耗时为 RTX 4090 上的单题中位数。发布入口默认使用双端学习选端。它在最新 256 道合成千城盲测上赢课程 LEHD **202 题**，均匀 Gap 为 **1.3903%**，四类非均匀宏平均 Gap 为 **3.6689%**。该轮验证和盲测数据与报告收录于发布包。
+每格为严格胜过课程 LEHD 的题数和该数据集的 Gap。耗时为 RTX 4090 上的单题中位数。发布入口默认使用双端学习选端。它在 256 道合成千城盲测上赢课程 LEHD **202 题**，均匀 Gap 为 **1.3903%**，四类非均匀宏平均 Gap 为 **3.6689%**。该轮验证和盲测数据与报告收录于发布包。
 
 ```bash
 gh release download tsp-neural-construct-v2 --repo Dookir/SDM374-Project2 \
@@ -26,6 +26,10 @@ python -m tsp_neural.closing_submit verify --routes example.routes.json
 ```
 
 发布包包含源码、权重、校验和、六个配置的样例动作记录与评测报告。千城批量推理可使用 `--device cuda`。模型 ID、输入格式和评分命令见使用说明。[GitHub Release](https://github.com/Dookir/SDM374-Project2/releases/tag/tsp-neural-construct-v2) · [发布版使用说明](tsp_neural/README.md#发布版推理)
+
+## 251 道题扩展评测
+
+六个发布配置与课程原生 LEHD 在 100 道 IRIDIA、16 道 INViT、7 道 TSPLIB 和 128 道合成压力题上完成配对。双端学习选端在压力集上赢 **107/128**，Gap **2.0018%**。固定右端在 IRIDIA 赢 **83/100**，Gap **1.3735%**。扩展评测包提供完整对比、CSV、数据清单、冻结配置和评测源码。[对比与复现说明](tsp_neural/EXTENDED_BENCHMARK.md) · [扩展评测 Release](https://github.com/Dookir/SDM374-Project2/releases/tag/tsp-neural-extended-v2)
 
 ## 项目入口
 

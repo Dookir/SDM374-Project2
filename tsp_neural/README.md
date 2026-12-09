@@ -27,6 +27,10 @@ Python API `load_solver(assets, model="a2-learned", device="cpu")` 返回求解�
 
 发布包里的 `reports/construction-benchmark.json` 汇总 TTPL、IRIDIA 和 INViT 的逐组指标。`reports/gate-next/` 包含新合成验证和盲测数据、选模记录及评测报告。该轮验证未达到升级条件的混合、延迟和重训选端策略列在验证报告中。`examples/` 提供六个发布配置的课程样例和可重放动作记录。
 
+## 251 道题扩展评测
+
+扩展评测复用 v2 的六个固定配置和课程原生 LEHD。配对结果、四套数据的口径和运行命令见评测说明。[评测说明](EXTENDED_BENCHMARK.md) · [数据清单与报告下载](https://github.com/Dookir/SDM374-Project2/releases/tag/tsp-neural-extended-v2)
+
 ## 八视图策略与选端头的后续实验
 
 课程服务器运行 `bash tsp_neural/run_gate_next.sh`。任务锁定 128 道新合成验证题及 256 道新合成盲测题，各含一半均匀图与一半四类等量非均匀图。图级查重涵盖训练题、已记录的评测题及其坐标变换。Gap 以离线 LKH3 参考为分母，胜场与课程原版 LEHD 逐题配对。所有候选每题构造八条路线，最终择短。
