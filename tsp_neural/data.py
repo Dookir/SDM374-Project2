@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .solver import normalize, path_lengths, validate_tour, view
+from .tour_geometry import normalize, path_lengths, validate_tour, view
 
 
 def instance_id(points):

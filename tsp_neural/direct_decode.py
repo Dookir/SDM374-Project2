@@ -6,7 +6,7 @@ import time
 import numpy as np
 import torch
 
-from .solver import normalize, path_lengths, synchronize, view
+from .tour_geometry import normalize, path_lengths, synchronize, view
 
 
 SINGLE = "single"

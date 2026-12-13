@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from .data import instance_id, ttpl_cases, write_json
-from .solver import path_lengths
+from .tour_geometry import path_lengths
 
 
 @dataclass

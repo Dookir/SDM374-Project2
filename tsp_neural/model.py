@@ -3,12 +3,13 @@
 Adapted from CIAM-Group/SIL at 9ec783e90a1631f7b95f84eb20f8f9751cb45c10.
 The decoder scores a supplied set of legal candidates and returns raw logits.
 """
-import inspect
 import math
 
 import torch
 from torch import nn
 from torch.nn import functional as F
+
+from .checkpoints import load_checkpoint
 
 
 WIDTH = 128
@@ -119,12 +120,6 @@ class WindowHead(nn.Module):
         hidden = F.silu(self.city(features))
         size = torch.full_like(hidden[:, :1, 0], math.log2(count) / 7)
         return self.readout(torch.cat((hidden.mean(1), hidden.amax(1), size), dim=1)).squeeze(1)
-
-
-def load_checkpoint(path):
-    if "weights_only" in inspect.signature(torch.load).parameters:
-        return torch.load(path, map_location="cpu", weights_only=True)
-    return torch.load(path, map_location="cpu")
 
 
 def load_policy(path, device):

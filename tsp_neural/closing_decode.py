@@ -6,7 +6,7 @@ import torch
 
 from .direct_decode import COURSE, SINGLE, SQUARE, transformed
 from .direct_metrics import validate_output
-from .solver import path_lengths, synchronize
+from .tour_geometry import path_lengths, synchronize
 
 
 def replay(actions, size):
@@ -94,13 +94,14 @@ class ClosingSolver:
     """Apply a constructor once per view and replay its complete sequence of edge decisions."""
     validate_output = staticmethod(certify_output)
 
-    def __init__(self, model=None, *, baseline=None, shortest=False, view_batch=8):
+    def __init__(self, model=None, *, baseline=None, shortest=False, view_batch=8, raw_single=False):
         if (model is None) == (baseline is None) or view_batch < 1:
             raise ValueError("Provide one model or baseline and a positive view batch")
         self.model = model
         self.baseline = baseline
         self.shortest = shortest
         self.view_batch = view_batch
+        self.raw_single = raw_single
         self.device = baseline.device if baseline is not None else next(model.parameters()).device
 
     def solve(self, coords, *, mode=SQUARE, metric="euclidean"):
@@ -124,7 +125,8 @@ class ClosingSolver:
         else:
             if mode == COURSE:
                 raise ValueError("Course view fusion is available only for the course baseline")
-            frames = np.stack([transformed(coords, mode, i) for i in range(view_count)], axis=1)
+            frames = (coords[:, None] if self.raw_single and mode == SINGLE else
+                      np.stack([transformed(coords, mode, i) for i in range(view_count)], axis=1))
             frames = frames.reshape(-1, count, 2)
             kwargs = {"shortest": True} if self.shortest else {}
             chunks = [self.model.construct(frames[i:i + self.view_batch], **kwargs)

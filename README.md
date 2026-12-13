@@ -1,5 +1,9 @@
 # Project 2 · 千城 TSP 神经构造
 
+**SDM374 新验证集** · [10 题结果和复现命令](benchmarks/sdm374-validation-10/) · [逐题对比 CSV](benchmarks/sdm374-validation-10/paired.csv) · [D24 几何校准版路线](benchmarks/sdm374-validation-10/d24_scale_tours.json)
+
+## 历史发布 · 六种神经构造配置
+
 每个配置独立生成八条完整闭环，按原始坐标的距离择短。输出包含八条路线和选边记录，支持逐边重放。所有发布配置的重建次数为 **0**。
 
 | 配置 | TTPL 公开集 | IRIDIA 均匀留出集 | INViT 非均匀留出集 | TTPL 秒/题 |
