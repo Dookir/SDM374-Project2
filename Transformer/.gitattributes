@@ -1,0 +1,8 @@
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.tsp text eol=lf
+*.csv text eol=lf
+*.pt -text
+SHA256SUMS text eol=lf

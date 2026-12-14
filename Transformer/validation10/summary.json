@@ -1,0 +1,465 @@
+{
+  "instances": 10,
+  "data_sha256": {
+    "inputs_xy.npz": "a10911dafefdd085d87ed6f563c3ce07cc5eedaed873e23e51222e3a598f0b32",
+    "distances.npz": "7f69b55a30e9bb7319ab17fe4d1fd58b80116578014018e441bb7439552fa3bb",
+    "reference.csv": "5ccb5080049b18626fb1885832e8db5737353fba1ff7bf14b3d11a2c53d2e3ab",
+    "evaluate.py": "280ff42323baf86e65f8067448dec095218104ef63c83672154bb266b8d3b563"
+  },
+  "weights": {
+    "lehd_fused": {
+      "lehd": "ead8dc462d9b1f6a09fa77025ac8a0c594660f3f1f02fb0d104eeffe48fffa8c"
+    },
+    "lehd_aug8": {
+      "lehd": "ead8dc462d9b1f6a09fa77025ac8a0c594660f3f1f02fb0d104eeffe48fffa8c"
+    },
+    "d24": {
+      "d24": "a8f310ba24fcd7bc8a8228796e0af0e2f8c5df685c95ce6d762c6b2274c621ab"
+    },
+    "d24_scale": {
+      "d24": "a8f310ba24fcd7bc8a8228796e0af0e2f8c5df685c95ce6d762c6b2274c621ab",
+      "scale": "eb5f812e0a04a817cc061827d7430df1a4ac8ec46684f5d2b9dcf3e7d26eac32"
+    }
+  },
+  "metric": "Arithmetic mean of ten unrounded per-instance percent gaps",
+  "timing_scope": "Warm per-instance solve_many incl. replay, excluding offline integer scoring",
+  "timing": {
+    "lehd_fused": {
+      "mean_seconds": 0.647113430686295,
+      "device": "NVIDIA GeForce RTX 4090",
+      "torch": "1.13.0a0+08820cb"
+    },
+    "lehd_aug8": {
+      "mean_seconds": 0.5369613233022392,
+      "device": "NVIDIA GeForce RTX 4090",
+      "torch": "1.13.0a0+08820cb"
+    },
+    "d24": {
+      "mean_seconds": 1.8093386036343873,
+      "device": "NVIDIA GeForce RTX 4090",
+      "torch": "1.13.0a0+08820cb"
+    },
+    "d24_scale": {
+      "mean_seconds": 1.9599137326702476,
+      "device": "NVIDIA GeForce RTX 4090",
+      "torch": "1.13.0a0+08820cb"
+    }
+  },
+  "reconstruction_budget": 0,
+  "results": {
+    "csv_greedy": {
+      "mean_gap_percent": 5.614224380012023,
+      "optimal_count": 0,
+      "against": {
+        "csv_aug8": {
+          "wins": 0,
+          "ties": 1,
+          "losses": 9
+        },
+        "lehd_fused": {
+          "wins": 7,
+          "ties": 0,
+          "losses": 3
+        },
+        "lehd_aug8": {
+          "wins": 1,
+          "ties": 0,
+          "losses": 9
+        },
+        "lehd_aug8_view0": {
+          "wins": 7,
+          "ties": 0,
+          "losses": 3
+        },
+        "d24": {
+          "wins": 2,
+          "ties": 0,
+          "losses": 8
+        },
+        "d24_view0": {
+          "wins": 3,
+          "ties": 0,
+          "losses": 7
+        },
+        "d24_scale": {
+          "wins": 2,
+          "ties": 0,
+          "losses": 8
+        },
+        "d24_scale_view0": {
+          "wins": 3,
+          "ties": 0,
+          "losses": 7
+        }
+      }
+    },
+    "csv_aug8": {
+      "mean_gap_percent": 4.531506359886409,
+      "optimal_count": 1,
+      "against": {
+        "csv_greedy": {
+          "wins": 9,
+          "ties": 1,
+          "losses": 0
+        },
+        "lehd_fused": {
+          "wins": 9,
+          "ties": 1,
+          "losses": 0
+        },
+        "lehd_aug8": {
+          "wins": 3,
+          "ties": 3,
+          "losses": 4
+        },
+        "lehd_aug8_view0": {
+          "wins": 8,
+          "ties": 1,
+          "losses": 1
+        },
+        "d24": {
+          "wins": 2,
+          "ties": 1,
+          "losses": 7
+        },
+        "d24_view0": {
+          "wins": 4,
+          "ties": 1,
+          "losses": 5
+        },
+        "d24_scale": {
+          "wins": 2,
+          "ties": 1,
+          "losses": 7
+        },
+        "d24_scale_view0": {
+          "wins": 3,
+          "ties": 1,
+          "losses": 6
+        }
+      }
+    },
+    "lehd_fused": {
+      "mean_gap_percent": 7.18007143356432,
+      "optimal_count": 0,
+      "against": {
+        "csv_greedy": {
+          "wins": 3,
+          "ties": 0,
+          "losses": 7
+        },
+        "csv_aug8": {
+          "wins": 0,
+          "ties": 1,
+          "losses": 9
+        },
+        "lehd_aug8": {
+          "wins": 1,
+          "ties": 1,
+          "losses": 8
+        },
+        "lehd_aug8_view0": {
+          "wins": 5,
+          "ties": 1,
+          "losses": 4
+        },
+        "d24": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 10
+        },
+        "d24_view0": {
+          "wins": 2,
+          "ties": 0,
+          "losses": 8
+        },
+        "d24_scale": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 10
+        },
+        "d24_scale_view0": {
+          "wins": 1,
+          "ties": 0,
+          "losses": 9
+        }
+      }
+    },
+    "lehd_aug8": {
+      "mean_gap_percent": 4.391149155903668,
+      "optimal_count": 1,
+      "against": {
+        "csv_greedy": {
+          "wins": 9,
+          "ties": 0,
+          "losses": 1
+        },
+        "csv_aug8": {
+          "wins": 4,
+          "ties": 3,
+          "losses": 3
+        },
+        "lehd_fused": {
+          "wins": 8,
+          "ties": 1,
+          "losses": 1
+        },
+        "lehd_aug8_view0": {
+          "wins": 9,
+          "ties": 1,
+          "losses": 0
+        },
+        "d24": {
+          "wins": 2,
+          "ties": 1,
+          "losses": 7
+        },
+        "d24_view0": {
+          "wins": 5,
+          "ties": 1,
+          "losses": 4
+        },
+        "d24_scale": {
+          "wins": 2,
+          "ties": 1,
+          "losses": 7
+        },
+        "d24_scale_view0": {
+          "wins": 4,
+          "ties": 1,
+          "losses": 5
+        }
+      }
+    },
+    "lehd_aug8_view0": {
+      "mean_gap_percent": 6.888767672493877,
+      "optimal_count": 0,
+      "against": {
+        "csv_greedy": {
+          "wins": 3,
+          "ties": 0,
+          "losses": 7
+        },
+        "csv_aug8": {
+          "wins": 1,
+          "ties": 1,
+          "losses": 8
+        },
+        "lehd_fused": {
+          "wins": 4,
+          "ties": 1,
+          "losses": 5
+        },
+        "lehd_aug8": {
+          "wins": 0,
+          "ties": 1,
+          "losses": 9
+        },
+        "d24": {
+          "wins": 0,
+          "ties": 1,
+          "losses": 9
+        },
+        "d24_view0": {
+          "wins": 2,
+          "ties": 1,
+          "losses": 7
+        },
+        "d24_scale": {
+          "wins": 0,
+          "ties": 1,
+          "losses": 9
+        },
+        "d24_scale_view0": {
+          "wins": 1,
+          "ties": 1,
+          "losses": 8
+        }
+      }
+    },
+    "d24": {
+      "mean_gap_percent": 2.4789791182029237,
+      "optimal_count": 1,
+      "against": {
+        "csv_greedy": {
+          "wins": 8,
+          "ties": 0,
+          "losses": 2
+        },
+        "csv_aug8": {
+          "wins": 7,
+          "ties": 1,
+          "losses": 2
+        },
+        "lehd_fused": {
+          "wins": 10,
+          "ties": 0,
+          "losses": 0
+        },
+        "lehd_aug8": {
+          "wins": 7,
+          "ties": 1,
+          "losses": 2
+        },
+        "lehd_aug8_view0": {
+          "wins": 9,
+          "ties": 1,
+          "losses": 0
+        },
+        "d24_view0": {
+          "wins": 8,
+          "ties": 2,
+          "losses": 0
+        },
+        "d24_scale": {
+          "wins": 1,
+          "ties": 7,
+          "losses": 2
+        },
+        "d24_scale_view0": {
+          "wins": 7,
+          "ties": 3,
+          "losses": 0
+        }
+      }
+    },
+    "d24_view0": {
+      "mean_gap_percent": 4.587477337283346,
+      "optimal_count": 1,
+      "against": {
+        "csv_greedy": {
+          "wins": 7,
+          "ties": 0,
+          "losses": 3
+        },
+        "csv_aug8": {
+          "wins": 5,
+          "ties": 1,
+          "losses": 4
+        },
+        "lehd_fused": {
+          "wins": 8,
+          "ties": 0,
+          "losses": 2
+        },
+        "lehd_aug8": {
+          "wins": 4,
+          "ties": 1,
+          "losses": 5
+        },
+        "lehd_aug8_view0": {
+          "wins": 7,
+          "ties": 1,
+          "losses": 2
+        },
+        "d24": {
+          "wins": 0,
+          "ties": 2,
+          "losses": 8
+        },
+        "d24_scale": {
+          "wins": 0,
+          "ties": 2,
+          "losses": 8
+        },
+        "d24_scale_view0": {
+          "wins": 0,
+          "ties": 5,
+          "losses": 5
+        }
+      }
+    },
+    "d24_scale": {
+      "mean_gap_percent": 2.457300277783606,
+      "optimal_count": 1,
+      "against": {
+        "csv_greedy": {
+          "wins": 8,
+          "ties": 0,
+          "losses": 2
+        },
+        "csv_aug8": {
+          "wins": 7,
+          "ties": 1,
+          "losses": 2
+        },
+        "lehd_fused": {
+          "wins": 10,
+          "ties": 0,
+          "losses": 0
+        },
+        "lehd_aug8": {
+          "wins": 7,
+          "ties": 1,
+          "losses": 2
+        },
+        "lehd_aug8_view0": {
+          "wins": 9,
+          "ties": 1,
+          "losses": 0
+        },
+        "d24": {
+          "wins": 2,
+          "ties": 7,
+          "losses": 1
+        },
+        "d24_view0": {
+          "wins": 8,
+          "ties": 2,
+          "losses": 0
+        },
+        "d24_scale_view0": {
+          "wins": 7,
+          "ties": 3,
+          "losses": 0
+        }
+      }
+    },
+    "d24_scale_view0": {
+      "mean_gap_percent": 4.422459162100282,
+      "optimal_count": 1,
+      "against": {
+        "csv_greedy": {
+          "wins": 7,
+          "ties": 0,
+          "losses": 3
+        },
+        "csv_aug8": {
+          "wins": 6,
+          "ties": 1,
+          "losses": 3
+        },
+        "lehd_fused": {
+          "wins": 9,
+          "ties": 0,
+          "losses": 1
+        },
+        "lehd_aug8": {
+          "wins": 5,
+          "ties": 1,
+          "losses": 4
+        },
+        "lehd_aug8_view0": {
+          "wins": 8,
+          "ties": 1,
+          "losses": 1
+        },
+        "d24": {
+          "wins": 0,
+          "ties": 3,
+          "losses": 7
+        },
+        "d24_view0": {
+          "wins": 5,
+          "ties": 5,
+          "losses": 0
+        },
+        "d24_scale": {
+          "wins": 0,
+          "ties": 3,
+          "losses": 7
+        }
+      }
+    }
+  }
+}

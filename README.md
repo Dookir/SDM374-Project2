@@ -1,5 +1,11 @@
 # Project 2 · 千城 TSP 神经构造
 
+## [Transformer 独立运行目录](Transformer/)
+
+[直接下载 Transformer.zip](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-d24-v1/Transformer.zip) · [官方模型源码](Transformer/official/TSPModel.py) · [模型权重](Transformer/weights/) · [自研几何校准](Transformer/tsp_neural/scale_decoder.py) · [运行与评测说明](Transformer/README.md)
+
+解压后进入 `Transformer`，安装依赖并执行 `python run.py`，即可分别运行原版 D24-W128 和带校准头的 D24。包内已包含官方推理模块和权重，内置样例支持 CPU 离线运行。
+
 **SDM374 新验证集** · [10 题结果和复现命令](benchmarks/sdm374-validation-10/) · [逐题对比 CSV](benchmarks/sdm374-validation-10/paired.csv) · [D24 几何校准版路线](benchmarks/sdm374-validation-10/d24_scale_tours.json)
 
 ## 历史发布 · 六种神经构造配置

@@ -1,0 +1,25 @@
+{
+  "candidate": "scale",
+  "eligible": [
+    "hidden",
+    "scale"
+  ],
+  "limits_pp": {
+    "uniform": 0.05,
+    "nonuniform_macro": 0.05,
+    "stress_macro": 0.0
+  },
+  "require_stress_and_overall_improvement": true,
+  "require_no_loss_of_course_wins": true,
+  "checkpoints": {
+    "hidden": {
+      "path": "weights/hidden-0900.pt",
+      "sha256": "f859f9724294c69ed23eecd4cac6b80150a739da4979b810cbe5708b16f057f1"
+    },
+    "scale": {
+      "path": "weights/scale-0900.pt",
+      "sha256": "eb5f812e0a04a817cc061827d7430df1a4ac8ec46684f5d2b9dcf3e7d26eac32"
+    }
+  },
+  "development_sha256": "73495ede7e9e3a80f34929838f9fc819d1a600a8b0d5691b124893fff664a540"
+}
