@@ -1,5 +1,9 @@
 # Transformer · D24-W128 单模型 TSP 求解器
 
+[论文、官方源码与权重来源](SOURCES.md) · [完整 BibTeX](https://github.com/Dookir/SDM374-Project2/blob/main/references.bib)
+
+主干和预训练权重来自 Qing Luo 等人的 [Efficient Decoder Scaling](https://openreview.net/pdf?id=oZT5mxz9Nn)。本组实现独立八视图构造、逐边复核与课程评测，另训练两份可选校准头。
+
 [独立 ZIP](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-d24-v1/Transformer.zip) · [官方网络](official/TSPModel.py) · [主干权重](weights/D24_W128_step60000.pt) · [几何校准模块](tsp_neural/scale_decoder.py) · [10 题对比](validation10/paired.csv)
 
 解压后进入 `Transformer`。本目录包含模型源码、预训练权重、两份校准头、样例及评测脚本。装好 Python、NumPy 和 PyTorch 后，样例、训练自检和模型推理均可离线运行，无需父仓库、教师数据、经典求解器或 GPU。

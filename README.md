@@ -1,5 +1,9 @@
 # Project 2 · 千城 TSP 神经构造
 
+[论文、开源代码与数据来源](REFERENCES.md) · [BibTeX 文献库](references.bib) · [Transformer 源码与权重对应表](Transformer/SOURCES.md)
+
+当前模型复用 [Luo 等人的 D24-W128](https://github.com/CIAM-Group/Efficient-Decoder-Scaling/tree/fbd29a492c7cfaea69fe0a7e9682022f979c4c3c) 和公开预训练权重。八视图参考 [POMO](https://arxiv.org/abs/2010.16011)。本组实现独立逐城构造、原始距离择优和动作重放，并训练可选的几何校准头。课程对照采用 [TTPL 的 LEHD](https://github.com/CIAM-Group/TTPL/tree/d9687fc310080a0dc67fe2a646440161d11ed025/TTPL/lehd/TSP)。
+
 ## [Transformer 独立运行目录](Transformer/)
 
 [直接下载 Transformer.zip](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-d24-v1/Transformer.zip) · [官方模型源码](Transformer/official/TSPModel.py) · [模型权重](Transformer/weights/) · [自研几何校准](Transformer/tsp_neural/scale_decoder.py) · [运行与评测说明](Transformer/README.md)
