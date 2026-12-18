@@ -2,15 +2,15 @@
 
 [论文、开源代码与数据来源](REFERENCES.md) · [BibTeX 文献库](references.bib) · [Transformer 源码与权重对应表](Transformer/SOURCES.md)
 
-当前模型复用 [Luo 等人的 D24-W128](https://github.com/CIAM-Group/Efficient-Decoder-Scaling/tree/fbd29a492c7cfaea69fe0a7e9682022f979c4c3c) 和公开预训练权重。八视图参考 [POMO](https://arxiv.org/abs/2010.16011)。本组实现独立逐城构造、原始距离择优和动作重放，并训练可选的几何校准头。课程对照采用 [TTPL 的 LEHD](https://github.com/CIAM-Group/TTPL/tree/d9687fc310080a0dc67fe2a646440161d11ed025/TTPL/lehd/TSP)。
+**最终提交采用 D24-W128 Multi。** 主干和预训练权重来自 [Luo 等人的 D24-W128](https://github.com/CIAM-Group/Efficient-Decoder-Scaling/tree/fbd29a492c7cfaea69fe0a7e9682022f979c4c3c)，八视图参考 [POMO](https://arxiv.org/abs/2010.16011)。本组训练多策略几何校准头，在生成前固定四种策略与八个视图的对应关系。每个视图独立构造一条完整路线，按原始距离择短，零重建。课程对照采用 [TTPL 的 LEHD](https://github.com/CIAM-Group/TTPL/tree/d9687fc310080a0dc67fe2a646440161d11ed025/TTPL/lehd/TSP)。
 
 ## [Transformer 独立运行目录](Transformer/)
 
-[直接下载 Transformer.zip](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-d24-v1/Transformer.zip) · [官方模型源码](Transformer/official/TSPModel.py) · [模型权重](Transformer/weights/) · [自研几何校准](Transformer/tsp_neural/scale_decoder.py) · [运行与评测说明](Transformer/README.md)
+[直接下载最终版 Transformer.zip](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-multi-v2/Transformer.zip) · [课程统一接口](Transformer/lehd/TSP/test_tsp.py) · [官方源码](Transformer/official/TSPModel.py) · [Multi 权重](Transformer/weights/multi.pt) · [自研校准头](Transformer/tsp_neural/strategy.py) · [运行与评测说明](Transformer/README.md)
 
-解压后进入 `Transformer`，安装依赖并执行 `python run.py`，即可分别运行原版 D24-W128 和带校准头的 D24。包内已包含官方推理模块和权重，内置样例支持 CPU 离线运行。
+解压后进入 `Transformer`，运行 `python -m pip install -r requirements.txt` 和 `python run.py`。默认只运行 Multi，输出 `instances/all_result.txt`。样例支持 CPU 离线运行。正式评测请使用老师提供的题目。
 
-**SDM374 新验证集** · [10 题结果和复现命令](benchmarks/sdm374-validation-10/) · [逐题对比 CSV](benchmarks/sdm374-validation-10/paired.csv) · [D24 几何校准版路线](benchmarks/sdm374-validation-10/d24_scale_tours.json)
+**SDM374 评测** · [十题逐题对比](Transformer/validation10/paired.csv) · [四组实测结果](Transformer/multi_results.json) · [历史 D24 对照](benchmarks/sdm374-validation-10/)
 
 ## 历史发布 · 六种神经构造配置
 

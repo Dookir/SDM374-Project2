@@ -1,17 +1,14 @@
 {
-  "candidate": "scale",
-  "eligible": [
-    "hidden",
-    "scale"
-  ],
-  "limits_pp": {
-    "uniform": 0.05,
-    "nonuniform_macro": 0.05,
-    "stress_macro": 0.0
+  "candidate": "multi",
+  "backbone": {
+    "path": "weights/D24_W128_step60000.pt",
+    "sha256": "a8f310ba24fcd7bc8a8228796e0af0e2f8c5df685c95ce6d762c6b2274c621ab"
   },
-  "require_stress_and_overall_improvement": true,
-  "require_no_loss_of_course_wins": true,
   "checkpoints": {
+    "multi": {
+      "path": "weights/multi.pt",
+      "sha256": "b32698a85133a8d14d7418a10aa97aa27b0bf8cb0590fcfbf77e2cb11074ecc5"
+    },
     "hidden": {
       "path": "weights/hidden-0900.pt",
       "sha256": "f859f9724294c69ed23eecd4cac6b80150a739da4979b810cbe5708b16f057f1"
@@ -21,5 +18,51 @@
       "sha256": "eb5f812e0a04a817cc061827d7430df1a4ac8ec46684f5d2b9dcf3e7d26eac32"
     }
   },
-  "development_sha256": "73495ede7e9e3a80f34929838f9fc819d1a600a8b0d5691b124893fff664a540"
+  "views": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "strategy_codes": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3
+  ],
+  "strategies": [
+    "local",
+    "transition",
+    "closure",
+    "straight"
+  ],
+  "RRC_budget": 0,
+  "adaptive": false,
+  "seed": 3742048,
+  "step": 900,
+  "batch": 32,
+  "graphs": 512,
+  "initialization_experiment": {
+    "candidate": "scale",
+    "eligible": [
+      "hidden",
+      "scale"
+    ],
+    "limits_pp": {
+      "uniform": 0.05,
+      "nonuniform_macro": 0.05,
+      "stress_macro": 0.0
+    },
+    "require_stress_and_overall_improvement": true,
+    "require_no_loss_of_course_wins": true,
+    "development_sha256": "73495ede7e9e3a80f34929838f9fc819d1a600a8b0d5691b124893fff664a540"
+  }
 }

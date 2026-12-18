@@ -5,7 +5,8 @@ from pathlib import Path
 
 import torch
 
-from tsp_neural.scale_train import train
+from tsp_neural.scale_train import load_examples, train
+from tsp_neural.strategy import train_strategies
 
 
 ROOT = Path(__file__).resolve().parent
@@ -24,9 +25,11 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, help="New run directory (default runs/train or runs/smoke)")
     parser.add_argument("--steps", type=int, help="Total steps (default 900, smoke 3)")
     parser.add_argument("--batch", type=int, help="Prefix states per step (default 32, smoke 4)")
-    parser.add_argument("--seed", type=int, default=3742040)
+    parser.add_argument("--stage", choices=("scale", "multi"), default="scale",
+                        help="scale fits the original controls. multi fits the paired strategy heads.")
+    parser.add_argument("--seed", type=int, help="Defaults to 3742048 for multi and 3742040 for scale")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda" if torch.cuda.is_available() else "cpu")
-    parser.add_argument("--resume", action="store_true", help="Continue from this output's weights/resume.pt")
+    parser.add_argument("--resume", action="store_true", help="Continue the matching checkpoint in the output weights directory")
     args = parser.parse_args(argv)
     if args.device == "cpu":
         torch.set_num_threads(min(4, torch.get_num_threads()))
@@ -35,9 +38,23 @@ def main(argv=None):
     steps = args.steps if args.steps is not None else (3 if args.smoke else 900)
     batch = args.batch if args.batch is not None else (4 if args.smoke else 32)
     output = args.output or ROOT / "runs" / ("smoke" if args.smoke else "train")
+    seed = args.seed if args.seed is not None else (3742048 if args.stage == "multi" else 3742040)
+    if args.stage == "multi" and args.output is None:
+        output = output.with_name(output.name + "-multi")
+    if (output / "weights").resolve() == D24.parent.resolve():
+        parser.error("Training output must be separate from the submitted weights")
     try:
-        paths = train(output, D24, steps, batch, args.seed, args.device, progress,
-                      training=args.data, resume=args.resume)
+        if args.stage == "multi":
+            folder = output / "weights"
+            resume = folder / "strategy_resume.pt"
+            if args.resume != resume.exists():
+                parser.error("Use --resume only when continuing an existing strategy run")
+            points, tours = load_examples(args.data, seed)
+            paths = train_strategies(points, tours, D24, folder, args.device, steps=steps,
+                                     batch=batch, seed=seed, notify=progress)
+        else:
+            paths = train(output, D24, steps, batch, seed, args.device, progress,
+                          training=args.data, resume=args.resume)
     except (ValueError, KeyError, OSError) as exc:
         parser.error(str(exc))
     for arm, path in paths.items():

@@ -13,7 +13,7 @@
 | Fu Luo 等，[Neural Combinatorial Optimization with Heavy Decoder](https://arxiv.org/abs/2310.07985)，NeurIPS 2023（`luo2023lehd`） | LEHD 在解码时反复计算当前可选城市间的关系。项目用它做课程基线和早期模型主干。 | [原版项目](https://github.com/CIAM-Group/NCO_code/tree/main/single_objective/LEHD) · [LEHD 适配](tsp_neural/direct_lehd.py) |
 | Yuanyao Chen 等，[Test-Time Projection Learning](https://arxiv.org/abs/2506.02392)，NeurIPS 2025（`chen2025ttpl`） | 课程版本使用 TTPL 的 `projection_1k`、最近 100 个候选和逐步八视图分数融合，输出一条路线。另测的 LEHD 独立八视图使用相同主干，分别解码后择短。 | [锁定的源码与权重](tsp_neural/released.py) · [基线运行入口](run_validation10.py) |
 
-**本组实现。** [提交入口](Transformer/submit_transformer.py) 将城市坐标转为逐步的神经决策，固定已选顺序。构造完成后只做距离计分、择优、编号转换和合法性检查。当前提交配置的重建次数为 0。[几何头](Transformer/tsp_neural/scale_decoder.py) 是可选实验，在选下一城之前用隐藏状态和 16 个几何特征修正候选分数。[训练脚本](Transformer/tsp_neural/scale_train.py) 用相同前缀训练几何头及去掉几何输入的对照头，保持官方 D24 参数冻结。论文原有结构、八视图增强、项目训练的校准头应分别归因。
+**本组实现。** [提交入口](Transformer/submit_transformer.py) 将城市坐标转为逐步的神经决策，固定已选顺序。构造完成后只做距离计分、择优、编号转换和合法性检查。当前提交配置的重建次数为 0。默认 [Multi 策略头](Transformer/tsp_neural/strategy.py) 使用隐藏状态和 [16 个几何特征](Transformer/tsp_neural/scale_decoder.py) 修正下一城分数，四种策略各用于一个旋转与一个镜像。[训练脚本](Transformer/tsp_neural/scale_train.py) 用相同前缀训练几何头及去掉几何输入的对照头，保持官方 D24 参数冻结。论文原有结构、八视图增强、项目训练的校准头应分别归因。
 
 D24 自身的技术来源还包括 [Transformer](https://arxiv.org/abs/1706.03762)、[门控注意力](https://arxiv.org/abs/2505.06708)、[ReZero](https://proceedings.mlr.press/v161/bachlechner21a.html) 和 [跨规模注意力修正](https://doi.org/10.1016/j.neunet.2025.107380)。具体公式、论文版本、代码与原文件对应关系见 [Transformer/SOURCES.md](Transformer/SOURCES.md)。
 
@@ -49,7 +49,7 @@ D24 自身的技术来源还包括 [Transformer](https://arxiv.org/abs/1706.0376
 
 - **历史神经模型。** Fu Luo 等的 [SIL，ICLR 2025](https://proceedings.iclr.cc/paper_files/paper/2025/hash/264f2e10479c9370972847e96107db7f-Abstract-Conference.html) 提供自改进学习和千城初始化。[几何打分](tsp_neural/geometry.py)、[回程锚点与双端构造](tsp_neural/ending.py) 由项目实现。固定端点的剩余问题可对照 [BQ-NCO](https://arxiv.org/abs/2301.03313)，[轻量指针模型](tsp_neural/direct_pointer.py) 与 [片段合并模型](tsp_neural/fragment.py) 分别参考 [Pointer Networks](https://arxiv.org/abs/1506.03134) 和 [Mele 等的多片段构造研究](https://arxiv.org/abs/2108.10224)。后三项为方法背景。
 - **早期混合搜索。** [质量版复现说明](repro/README.md) 和 [历史结果](RESULTS.md) 涉及 [Helsgaun 的 LKH-3](https://keldhelsgaun.github.io/LKH/LKH-3/)、[Nagata 与 Kobayashi 的 GA-EAX](https://doi.org/10.1287/ijoc.1120.0506)、[Xin 等的 NeuroLKH](https://proceedings.neurips.cc/paper/2021/hash/3d863b367aa379f71c7afc0c9cdca41d-Abstract.html) 与 [Concorde](https://www.math.uwaterloo.ca/tsp/book/index.html)。[子回路消除](https://doi.org/10.1287/opre.2.4.393)、[子集动态规划](https://doi.org/10.1137/0110015) 和 [2-opt](https://doi.org/10.1287/opre.6.6.791) 仅属早期实现。以上搜索与精确求解程序均不参与当前 D24 路线生成。
-- **研究中的扩展。** [PolyNet，ICLR 2025](https://arxiv.org/abs/2402.14048) 启发同一解码器的多种策略，[FiLM，AAAI 2018](https://arxiv.org/abs/1709.07871) 提供按策略缩放和平移隐藏特征的形式，[Sym-NCO，NeurIPS 2022](https://arxiv.org/abs/2205.13209) 启发多角度正交变换。它们是多策略和自适应选视图消融的设计参考，当前发布的 D24 基线不包含这些实验模块。
+- **多策略与视图实验。** [PolyNet，ICLR 2025](https://arxiv.org/abs/2402.14048) 启发同一解码器的多种策略，[FiLM，AAAI 2018](https://arxiv.org/abs/1709.07871) 提供按策略缩放和平移隐藏特征的形式，[Sym-NCO，NeurIPS 2022](https://arxiv.org/abs/2205.13209) 启发多角度正交变换。当前发布的 [Multi](Transformer/tsp_neural/multi.py) 使用固定八视图与条件策略头。自适应选视图仅用于消融实验。
 
 [RESULTS.md](RESULTS.md) 中的 MaskCO、SIT 和 [Fast T2T](https://proceedings.neurips.cc/paper_files/paper/2024/hash/352b13f01566ae34affacc60e98c16af-Abstract-Conference.html) 论文成绩转引自 [MaskCO 表 1](https://openreview.net/pdf?id=psUjNnLhl9#page=7)。这些数字来自作者实验，硬件、预算与本项目不同。
 

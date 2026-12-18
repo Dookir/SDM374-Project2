@@ -11,12 +11,13 @@ from tsp_neural.closing_decode import replay
 
 
 ROOT = Path(__file__).resolve().parent
-D24_MODELS = ("d24", "d24_scale")
+D24_MODELS = ("d24", "d24_scale", "multi")
 LEHD_MODELS = ("lehd_fused", "lehd_aug8")
 D24 = "a8f310ba24fcd7bc8a8228796e0af0e2f8c5df685c95ce6d762c6b2274c621ab"
 LEHD = "ead8dc462d9b1f6a09fa77025ac8a0c594660f3f1f02fb0d104eeffe48fffa8c"
 WEIGHTS = {
     "d24": {"d24": D24},
+    "multi": {"d24": D24, "multi": "b32698a85133a8d14d7418a10aa97aa27b0bf8cb0590fcfbf77e2cb11074ecc5"},
     "d24_scale": {"d24": D24, "scale": "eb5f812e0a04a817cc061827d7430df1a4ac8ec46684f5d2b9dcf3e7d26eac32"},
     "lehd_fused": {"lehd": LEHD}, "lehd_aug8": {"lehd": LEHD},
 }
@@ -35,6 +36,19 @@ def official_module(path):
 def save(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
                     encoding="utf-8")
+
+
+def check_run(raw, model, digest, names):
+    expected_mode = "course-fusion" if model == "lehd_fused" else "square"
+    if (raw["inputs_sha256"] != digest or raw["rrc"] != 0 or raw["model"] != model
+            or raw["weights"] != WEIGHTS[model] or set(raw["cases"]) != set(names)
+            or not raw["zero_based"] or raw["mode"] != expected_mode):
+        raise ValueError("Mismatched inference run for " + model)
+    if model == "multi":
+        for row in raw["cases"].values():
+            if (row.get("view_ids") != list(range(8))
+                    or row.get("strategy_codes") != [0, 0, 1, 1, 2, 2, 3, 3]):
+                raise ValueError("Expected the fixed Multi view and strategy order")
 
 
 def select_views(row, count, distances, evaluator):
@@ -84,11 +98,7 @@ def score(data, output, raw_dir, models=None, lehd_raw=None):
         source = folder / (model + ".json")
         raw = json.loads(source.read_text(encoding="utf-8"), object_pairs_hook=evaluator.unique_keys)
         fused = model == "lehd_fused"
-        if (raw["inputs_sha256"] != digests["inputs_xy.npz"] or raw["rrc"] != 0
-                or raw["model"] != model or raw["weights"] != WEIGHTS[model]
-                or set(raw["cases"]) != set(instances)
-                or not raw["zero_based"] or raw["mode"] != ("course-fusion" if fused else "square")):
-            raise ValueError("Mismatched inference run for " + model)
+        check_run(raw, model, digests["inputs_xy.npz"], instances)
         weights[model] = raw["weights"]
         best, first, selections[model], times = {}, {}, {}, {}
         for name, (_, matrix, _) in instances.items():
@@ -133,9 +143,9 @@ def score(data, output, raw_dir, models=None, lehd_raw=None):
         writer.writerows(rows.values())
     labels = ("csv_greedy", "csv_aug8", *sources)
     titles = {"csv_greedy": "CSV Greedy", "csv_aug8": "CSV Aug8", "lehd_fused": "课程 LEHD 融合",
-              "lehd_aug8": "LEHD 独立八视图", "d24": "D24", "d24_scale": "D24 校准版"}
-    ours = "d24_scale" if "d24_scale" in sources else "d24"
-    short = "校准版" if ours == "d24_scale" else "D24"
+              "lehd_aug8": "LEHD 独立八视图", "d24": "D24", "d24_scale": "D24 校准版", "multi": "Multi"}
+    ours = next(m for m in ("multi", "d24_scale", "d24") if m in sources)
+    short = "校准版" if ours == "d24_scale" else titles[ours]
     opponents = [m for m in labels if m not in ("csv_greedy", ours)]
     with (output / "paired.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream, lineterminator="\n")

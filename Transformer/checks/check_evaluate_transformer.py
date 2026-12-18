@@ -60,7 +60,7 @@ class AdapterTests(unittest.TestCase):
                 patch.object(torch, "set_num_threads"), contextlib.redirect_stdout(StringIO()):
             result = adapter.main(["--dataset", str(self.dataset), "--baseline-jsonl", str(self.baseline),
                                    "--batch-size", "1", "--output", str(self.output), "--device", "cpu",
-                                   "--views", "4", "--projection", "projection_1k", "--problem_size", "4"])
+                                   "--model", "base", "--views", "4", "--projection", "projection_1k", "--problem_size", "4"])
         self.assertAlmostEqual(result["avg_aug_gap"], 100 * (16 / (4 + 6 + 6 * np.sqrt(2)) - 1))
         self.assertAlmostEqual(result["baseline_avg_aug_gap"], 0.)
         self.assertEqual([result[k] for k in ("wins", "ties", "losses")], [1, 1, 0])

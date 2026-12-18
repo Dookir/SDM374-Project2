@@ -9,7 +9,7 @@ from submit_transformer import MODEL_ASSETS, load_solver
 class UpstreamParityTests(unittest.TestCase):
     @torch.inference_mode()
     def test_next_city_and_probabilities(self):
-        model = load_solver("cpu").model
+        model = load_solver("cpu", model="base").model
         points = torch.rand((2, 23, 2), generator=torch.Generator().manual_seed(641))
         cache = model.prepare(points)
         prefix = torch.zeros(2, 1, dtype=torch.long)
@@ -35,7 +35,7 @@ class UpstreamParityTests(unittest.TestCase):
         candidates = torch.arange(1, 32)[None]
         def scores(model):
             return model.logits(model.prepare(points), candidates, start, start, start)
-        base = scores(load_solver("cpu").model)
+        base = scores(load_solver("cpu", model="base").model)
         for arm in ("hidden", "scale"):
             head = MODEL_ASSETS / (arm + "-0900.pt")
             model = load_solver("cpu", adapter=head).model

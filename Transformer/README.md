@@ -1,91 +1,111 @@
-# Transformer · D24-W128 单模型 TSP 求解器
+# SDM374 Project 2 · D24-W128 Multi
 
-[论文、官方源码与权重来源](SOURCES.md) · [完整 BibTeX](https://github.com/Dookir/SDM374-Project2/blob/main/references.bib)
+**最终提交模型为 Multi。** 默认运行同一套冻结的 D24 主干和自研多策略几何校准头，每题独立生成八条路线，按题目距离返回其中最短的一条，重建次数为 0。
 
-主干和预训练权重来自 Qing Luo 等人的 [Efficient Decoder Scaling](https://openreview.net/pdf?id=oZT5mxz9Nn)。本组实现独立八视图构造、逐边复核与课程评测，另训练两份可选校准头。
+[下载独立 ZIP](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-multi-v2/Transformer.zip) · [课程入口](lehd/TSP/test_tsp.py) · [权重与配置](selection.json) · [成绩与消融](multi_results.json) · [论文与开源来源](SOURCES.md)
 
-[独立 ZIP](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-d24-v1/Transformer.zip) · [官方网络](official/TSPModel.py) · [主干权重](weights/D24_W128_step60000.pt) · [几何校准模块](tsp_neural/scale_decoder.py) · [10 题对比](validation10/paired.csv)
+## 快速运行
 
-解压后进入 `Transformer`。本目录包含模型源码、预训练权重、两份校准头、样例及评测脚本。装好 Python、NumPy 和 PyTorch 后，样例、训练自检和模型推理均可离线运行，无需父仓库、教师数据、经典求解器或 GPU。
-
-## 运行样例
+解压 ZIP，进入含有 `run.py` 的 `Transformer` 目录。使用 Python 3、NumPy 和 PyTorch，默认有 CUDA 时使用 GPU，其余使用 CPU。已安装依赖时可以跳过第一条命令。
 
 ```bash
 python -m pip install -r requirements.txt
 python run.py
 ```
 
-已装好依赖时直接执行第二条命令。使用 uv 的环境也可执行 `uv run run.py`。首次安装依赖可能需要网络。
+若 macOS 上没有 `python` 命令，可将命令中的 `python` 换成 `python3`。也支持 `uv run run.py`。推理无需父仓库、网络下载、额外权重、训练数据或经典求解器。内置 20 城示例读取 [instances/example.tsp](instances/example.tsp)，预期闭环长度为 **444**，Gap 为 **0.00%**。
 
-程序自动选择 CUDA 或 CPU。指定 CPU 可运行 `python run.py --device cpu`。默认分别运行原版 D24 和带几何校准头的 D24，各自提交一条路线。20 城样例在本次 CPU 验证中均得到长度 **444**、Gap **0.00%**。结果位于 `runs/base/` 和 `runs/scale/`，每个目录含一基编号的 `all_result.txt` 和可重放的 `all_result.routes.json`。
+- `instances/all_result.txt` 是课程格式结果。每题一行，从 1 编号，每城一次，隐式闭环，最后为两位小数的百分比。
+- `instances/all_result.routes.json` 记录八条原始路线、逐步动作、策略编号和选择结果，便于独立复核。动作按 0 编号。
+- `python verify.py` 检查文件哈希并在 CPU 上运行测试，包括一个实际触发校准的密集点集。只查文件可用 `python verify.py --hashes-only`。
 
-| 只运行一组 | 选择的权重 |
-| --- | --- |
-| `python run.py --model base` | 官方 D24-W128 |
-| `python run.py --model hidden` | 同一主干加 [仅使用隐藏状态的对照头](weights/hidden-0900.pt) |
-| `python run.py --model scale` | 同一主干加 [几何校准头](weights/scale-0900.pt) |
+## 老师的 TTPL 统一接口
 
-## 提交自己的题目
-
-[课程入口](submit_transformer.py) 默认运行原版 D24。每个视图从城市 0 出发，逐步对全部未访问城市打分。八个旋转或镜像视图独立构造，再按题目规定的边长选取一条原始回路。重建次数为 0。EUC_2D 使用原始坐标逐边取整，输出每城一次、从 1 起编号、隐式闭环。
+[脚本](lehd/TSP/test_tsp.py) 提供 `add_common_args(parser)` 和 `main_test(args)`。默认加载 Multi，不需要添加任何模型参数。可先用内置的小题验证两种输入格式。
 
 ```bash
-python submit_transformer.py instances/example.tsp --output runs/course/all_result.txt
-python submit_transformer.py instances/example.tsp --adapter weights/scale-0900.pt --output runs/course-scale/all_result.txt
+python lehd/TSP/test_tsp.py --problem_size 12 --projection projection_1k --dataset instances/ttpl_demo.txt
+python lehd/TSP/test_tsp.py --problem_size 0 --test_in_tsplib True --projection projection_5k --dataset instances/tsplib_format_demo.txt
 ```
 
-可以依次传入多个 EUC_2D 文件。真实参考长度已知时，用 `--references` 按输入顺序提供。未知时仅保存路线。事后可复核动作并计算两位小数的 Gap，例如以下命令使用样例参考长度。
+正式评测时，将课程提供的 TTPL 文件放入 [lehd/TSP/data/test/](lehd/TSP/data/test/)，也可通过 `--dataset` 指定文件路径。原始评测题包单独提供，程序不会把演示题当成正式题。
+
+| 课件第 5 页模式 | 数据文件 | 计分方式 |
+|---|---|---|
+| 千城合成题 | `MCTS_tsp1000_test_concorde.txt` | 总路线长度与随题参考总长度之比减一 |
+| TTPL TSPLIB | `TSPlib_scale_ge_1K_n33_ascending.txt` | 按 TTPL 坐标计算浮点欧氏距离，求逐题 Gap 算术平均 |
 
 ```bash
-python submit_transformer.py --score-only runs/course/all_result.routes.json --references 444 --output runs/course/rescored.txt
+python lehd/TSP/test_tsp.py --problem_size 1000 --projection projection_1k
+python lehd/TSP/test_tsp.py --problem_size 0 --test_in_tsplib True --projection projection_5k
 ```
 
-Python 接口接收形状为 `[N, 2]` 的坐标，返回从 0 开始的城市排列。浮点欧氏距离用 `euclidean`，单视图用 `single`。
+默认在 `outputs/` 下写入 `routes.jsonl` 和 `summary.json`，打印百分数 `avg_aug_gap`。可用 `--output` 指定目录、`--limit 1` 测首题、`--device cpu` 强制使用 CPU。加入 `--baseline-jsonl` 和同批 LEHD 记录路径，可按坐标标识配对比较。按课程函数的约定，`main_test` 返回参考均长、预测均长和 Gap，第三项在合成题模式为百分数，TTPL TSPLIB 模式为比率。
+
+接口接受课件的 LEHD 参数。D24 使用等比归一化和全部未访问城市打分，LEHD 的投影、候选截断和逐步视图融合不会改变本模型。非零 `RRC_budget` 与随机插入会被拒绝。大规模题计算开销较高，建议千城评测使用 CUDA。
+
+## 自有题目和十题验证
+
+### EUC_2D 文件
+
+```bash
+python run.py instances/example.tsp --references 444 --output runs/example/all_result.txt
+python run.py --score-only runs/example/all_result.routes.json --references 444 --output runs/example/rescored.txt
+```
+
+多题时将输入文件按顺序列在 `--references` 前，并提供相同数量的参考长度。按原始坐标逐边取整计算闭环长度。除内置样例外，未知参考长度时先输出排列，待有参考值后用第二条命令独立评分。参考值不参与生成。
+
+### SDM374 十题验证集
+
+将下列路径替换为老师下发的目录。只预测需要 `inputs_xy.npz` 和 `distances.npz`。程序用官方整数距离矩阵对原始八条路线择短，输出从 1 编号的 JSON，支持 EUC_2D、GEO 和 EXPLICIT。
+
+```bash
+python run_validation10.py --data path/to/TSPLIB_validation_10_SDM374 --predict-only
+python path/to/TSPLIB_validation_10_SDM374/evaluate.py runs/validation10/multi_tours.json
+```
+
+有完整课件目录（含 `reference.csv` 和 `evaluate.py`）时，第一条命令重新推理 Multi 并与存档的课程 LEHD 对比，第二条只重放包内五组记录。
+
+```bash
+python run_validation10.py --data path/to/TSPLIB_validation_10_SDM374 --lehd-raw validation10/raw
+python score_validation10.py --data path/to/TSPLIB_validation_10_SDM374
+```
+
+## 模型与实测结果
+
+[官方 D24](official/TSPModel.py) 与[预训练权重](weights/D24_W128_step60000.pt) 来自 [Luo 等的 Efficient Decoder Scaling](https://openreview.net/pdf?id=oZT5mxz9Nn)。本组在 [128 维解码状态与 16 个几何特征](tsp_neural/scale_decoder.py) 上训练了[多策略校准头](tsp_neural/strategy.py)。它只修正下一城分数，使用局部、跨区、闭环和方向四种策略，各对应一个旋转和一个镜像。[固定八视图解码](tsp_neural/multi.py) 从城市 0 出发，逐步追加未访问城市。图上点间距接近均匀时，几何修正可自动减弱至零。正式配置不启用自适应选视图。
+
+| 评测组 | 课程 LEHD Gap | 原版 D24 八视图 Gap | Multi Gap | Multi 对课程 LEHD 胜/平/负 |
+|---|---:|---:|---:|---:|
+| TTPL 公开千城 | 1.79266% | 0.17116% | 0.17116% | 127/0/1 |
+| 开发千城 | 3.40089% | 1.35516% | 1.20656% | 43/0/5 |
+| 新留出千城 | 2.99234% | 1.35898% | 1.19073% | 82/0/14 |
+| 课程验证十题 | 7.18007% | 2.47898% | 2.42784% | 10/0/0 |
+
+[逐组配对结果与耗时](multi_results.json) · [十题逐题结果](validation10/paired.csv) · [校准头权重](weights/multi.pt)
+
+公开千城上 Multi 与原 D24 的 128 条路线相同。新留出千城上相对原 D24 的 Gap 下降 0.16826 个百分点。多策略相对单策略的额外下降为 0.02473 个百分点，配对 95% 区间包含零。千城开发集和留出集使用离线 LKH 参考，公开集使用 TTPL 随题参考，十题按未舍入的逐题 Gap 取平均。以上是已测数据，未使用隐藏测试集。
+
+## Python 调用与可选复现
 
 ```python
 from pathlib import Path
 from submit_transformer import load_solver
 from tsp_neural.data import read_tsp
 
+solver = load_solver()
 coords = read_tsp(Path("instances/example.tsp"))
-solver = load_solver(adapter="weights/scale-0900.pt")
 tour = solver.solve(coords, mode="square", metric="EUC_2D")
-print(tour)
+print(tour)  # 0-based, implicit closure
 ```
 
-## 评测
+浮点城市坐标使用 `metric="euclidean"`。只做对照时，`python run.py --model base` 运行原版 D24，`--model scale` 或 `--model hidden` 运行旧校准头。TTPL 对照用 `--model base`，可另指定 `--views 1`、`2`、`4` 或 `8`。所有默认推理入口均只运行 Multi。
 
-**TTPL 格式**　随包提供一个 12 城网格例子。第一条命令可直接运行。第二条命令展示如何换成课程千城数据和已有 LEHD 路线。每行数据用 `output` 分隔坐标和一基参考路线。指标 `avg_aug_gap` 为总路线长度与总参考长度的比值减 1，再转为百分数。
+[训练脚本](train_adapter.py) 提供可选的配对训练，从原几何头初始化，固定主干。第一条命令用合成小题检查流程，第二条需要自备训练文件，含 `points[B,N,2]` 和零基整数排列 `tours[B,N]`。每个头使用 900 次更新、每批 32 个前缀，种子 3742048。结果写入新目录，续训使用相同参数加 `--resume`。
 
 ```bash
-python evaluate_transformer.py --dataset instances/ttpl_demo.txt --problem-size 12 --views 8 --output runs/grid
-python evaluate_transformer.py --dataset path/to/TSP1000.txt --problem-size 1000 --views 8 --RRC_budget 0 --adapter weights/scale-0900.pt --baseline-jsonl path/to/lehd.jsonl --output runs/ttpl
+python train_adapter.py --stage multi --smoke --device cpu
+python train_adapter.py --stage multi --data path/to/train.npz --output runs/custom --steps 900 --batch 32
 ```
 
-可选视图数为 1、2、4 或 8。省略 `--baseline-jsonl` 即只评自身。提供时每行需有坐标标识 `id` 和零基排列 `tour`。支持 `--limit` 小批测试。
-
-**SDM374 十题验证集**　查看 [逐题 CSV](validation10/paired.csv) 和 [评测汇总](validation10/summary.json)。包内保存四组历史推理记录，包括课程融合 LEHD 与独立八视图 LEHD。下列命令使用老师发放的验证目录，需在同一目录中放置原版 `evaluate.py`、`reference.csv`、`inputs_xy.npz` 和 `distances.npz`。这些课程文件未随包分发。
-
-```bash
-python score_validation10.py --data path/to/TSPLIB_validation_10_SDM374
-python run_validation10.py --data path/to/TSPLIB_validation_10_SDM374 --lehd-raw validation10/raw
-```
-
-第一条重放之前的决策并复算成绩。第二条重新推理两组 D24，对比已保存的 LEHD 路线。模型仅读入坐标，选路和计分使用官方整数距离矩阵，覆盖 EUC_2D、GEO 和 EXPLICIT。最终值为十个未舍入的逐题 Gap 的算术平均。原 RTX 4090 记录为 D24 **2.478979%**、几何校准版 **2.457300%**。重跑时设备与浮点差异可能影响逐城选择。
-
-## 自研部分和训练
-
-[逐城构造](tsp_neural/deep_decoder.py) 复用官方权重。[几何校准头](tsp_neural/scale_decoder.py) 将 128 维隐藏状态和 16 个特征合并，结合局部尺度、8 和 32 近邻未访问比例、转角及剩余城市比例，输出有界的下一城分数修正。主干始终冻结。对照头将这 16 个输入置零。两个头使用相同教师前缀与更新预算。见 [训练实现](tsp_neural/scale_train.py) 和 [选模记录](selection.json)。
-
-```bash
-python train_adapter.py --smoke --device cpu
-python train_adapter.py --data path/to/train.npz --output runs/custom --steps 900 --batch 32
-```
-
-第一条只使用合成小图验证训练流程。正式训练需另备 NPZ，包含 `points[B,N,2]` 与 `tours[B,N]`，路线为零基整数排列且不重复起点。输出到指定运行目录的 `weights/`。续训使用原参数加 `--resume`。已提供训练好的校准头，推理无需重训。
-
-## 校验与来源
-
-`python verify.py --hashes-only` 校验文件完整性，仅需 Python 标准库。`python verify.py` 还会在 CPU 上验证官方网络与封装的逐步概率、校准头、路线重放、评测公式和训练。只读样例和权重，测试输出放在临时目录。
-
-官方两个网络文件按固定版本原样保存。参考 [来源和校验说明](SOURCES.md)。本项目在官方模型之外实现可选几何校准、独立视图解码、课程接口与动作复核。每个配置独立生成答案，完成后不再修改路线。
+引用和权限说明见 [SOURCES.md](SOURCES.md)。[完整文献库](https://github.com/Dookir/SDM374-Project2/blob/main/references.bib) 随主仓库提供。

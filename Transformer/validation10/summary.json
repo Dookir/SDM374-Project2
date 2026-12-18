@@ -19,6 +19,10 @@
     "d24_scale": {
       "d24": "a8f310ba24fcd7bc8a8228796e0af0e2f8c5df685c95ce6d762c6b2274c621ab",
       "scale": "eb5f812e0a04a817cc061827d7430df1a4ac8ec46684f5d2b9dcf3e7d26eac32"
+    },
+    "multi": {
+      "d24": "a8f310ba24fcd7bc8a8228796e0af0e2f8c5df685c95ce6d762c6b2274c621ab",
+      "multi": "b32698a85133a8d14d7418a10aa97aa27b0bf8cb0590fcfbf77e2cb11074ecc5"
     }
   },
   "metric": "Arithmetic mean of ten unrounded per-instance percent gaps",
@@ -41,6 +45,11 @@
     },
     "d24_scale": {
       "mean_seconds": 1.9599137326702476,
+      "device": "NVIDIA GeForce RTX 4090",
+      "torch": "1.13.0a0+08820cb"
+    },
+    "multi": {
+      "mean_seconds": 1.8973406781442463,
       "device": "NVIDIA GeForce RTX 4090",
       "torch": "1.13.0a0+08820cb"
     }
@@ -90,6 +99,16 @@
           "wins": 3,
           "ties": 0,
           "losses": 7
+        },
+        "multi": {
+          "wins": 2,
+          "ties": 0,
+          "losses": 8
+        },
+        "multi_view0": {
+          "wins": 3,
+          "ties": 0,
+          "losses": 7
         }
       }
     },
@@ -133,6 +152,16 @@
           "losses": 7
         },
         "d24_scale_view0": {
+          "wins": 3,
+          "ties": 1,
+          "losses": 6
+        },
+        "multi": {
+          "wins": 2,
+          "ties": 1,
+          "losses": 7
+        },
+        "multi_view0": {
           "wins": 3,
           "ties": 1,
           "losses": 6
@@ -182,6 +211,16 @@
           "wins": 1,
           "ties": 0,
           "losses": 9
+        },
+        "multi": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 10
+        },
+        "multi_view0": {
+          "wins": 1,
+          "ties": 0,
+          "losses": 9
         }
       }
     },
@@ -225,6 +264,16 @@
           "losses": 7
         },
         "d24_scale_view0": {
+          "wins": 4,
+          "ties": 1,
+          "losses": 5
+        },
+        "multi": {
+          "wins": 2,
+          "ties": 1,
+          "losses": 7
+        },
+        "multi_view0": {
           "wins": 4,
           "ties": 1,
           "losses": 5
@@ -274,6 +323,16 @@
           "wins": 1,
           "ties": 1,
           "losses": 8
+        },
+        "multi": {
+          "wins": 0,
+          "ties": 1,
+          "losses": 9
+        },
+        "multi_view0": {
+          "wins": 1,
+          "ties": 1,
+          "losses": 8
         }
       }
     },
@@ -317,6 +376,16 @@
           "losses": 2
         },
         "d24_scale_view0": {
+          "wins": 7,
+          "ties": 3,
+          "losses": 0
+        },
+        "multi": {
+          "wins": 0,
+          "ties": 8,
+          "losses": 2
+        },
+        "multi_view0": {
           "wins": 7,
           "ties": 3,
           "losses": 0
@@ -366,6 +435,16 @@
           "wins": 0,
           "ties": 5,
           "losses": 5
+        },
+        "multi": {
+          "wins": 0,
+          "ties": 2,
+          "losses": 8
+        },
+        "multi_view0": {
+          "wins": 0,
+          "ties": 5,
+          "losses": 5
         }
       }
     },
@@ -412,6 +491,16 @@
           "wins": 7,
           "ties": 3,
           "losses": 0
+        },
+        "multi": {
+          "wins": 0,
+          "ties": 8,
+          "losses": 2
+        },
+        "multi_view0": {
+          "wins": 7,
+          "ties": 3,
+          "losses": 0
         }
       }
     },
@@ -455,6 +544,128 @@
           "losses": 0
         },
         "d24_scale": {
+          "wins": 0,
+          "ties": 3,
+          "losses": 7
+        },
+        "multi": {
+          "wins": 0,
+          "ties": 3,
+          "losses": 7
+        },
+        "multi_view0": {
+          "wins": 1,
+          "ties": 8,
+          "losses": 1
+        }
+      }
+    },
+    "multi": {
+      "mean_gap_percent": 2.427844628022809,
+      "optimal_count": 1,
+      "against": {
+        "csv_greedy": {
+          "wins": 8,
+          "ties": 0,
+          "losses": 2
+        },
+        "csv_aug8": {
+          "wins": 7,
+          "ties": 1,
+          "losses": 2
+        },
+        "lehd_fused": {
+          "wins": 10,
+          "ties": 0,
+          "losses": 0
+        },
+        "lehd_aug8": {
+          "wins": 7,
+          "ties": 1,
+          "losses": 2
+        },
+        "lehd_aug8_view0": {
+          "wins": 9,
+          "ties": 1,
+          "losses": 0
+        },
+        "d24": {
+          "wins": 2,
+          "ties": 8,
+          "losses": 0
+        },
+        "d24_view0": {
+          "wins": 8,
+          "ties": 2,
+          "losses": 0
+        },
+        "d24_scale": {
+          "wins": 2,
+          "ties": 8,
+          "losses": 0
+        },
+        "d24_scale_view0": {
+          "wins": 7,
+          "ties": 3,
+          "losses": 0
+        },
+        "multi_view0": {
+          "wins": 7,
+          "ties": 3,
+          "losses": 0
+        }
+      }
+    },
+    "multi_view0": {
+      "mean_gap_percent": 4.330518059362501,
+      "optimal_count": 1,
+      "against": {
+        "csv_greedy": {
+          "wins": 7,
+          "ties": 0,
+          "losses": 3
+        },
+        "csv_aug8": {
+          "wins": 6,
+          "ties": 1,
+          "losses": 3
+        },
+        "lehd_fused": {
+          "wins": 9,
+          "ties": 0,
+          "losses": 1
+        },
+        "lehd_aug8": {
+          "wins": 5,
+          "ties": 1,
+          "losses": 4
+        },
+        "lehd_aug8_view0": {
+          "wins": 8,
+          "ties": 1,
+          "losses": 1
+        },
+        "d24": {
+          "wins": 0,
+          "ties": 3,
+          "losses": 7
+        },
+        "d24_view0": {
+          "wins": 5,
+          "ties": 5,
+          "losses": 0
+        },
+        "d24_scale": {
+          "wins": 0,
+          "ties": 3,
+          "losses": 7
+        },
+        "d24_scale_view0": {
+          "wins": 1,
+          "ties": 8,
+          "losses": 1
+        },
+        "multi": {
           "wins": 0,
           "ties": 3,
           "losses": 7

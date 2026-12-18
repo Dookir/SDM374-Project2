@@ -48,17 +48,43 @@ class ValidationTests(unittest.TestCase):
             np.savez(path / "inputs_xy.npz", **{str(i): np.eye(3, 2, dtype=np.float32) for i in range(10)})
             with patch.object(run, "load_solver", return_value=Solver()) as load, patch("builtins.print"):
                 run.main(["--device", "cpu", "--models", "d24", "--data", tmp, "--output", tmp, "--decode-only"])
-            load.assert_called_once_with("cpu", adapter=None)
+            load.assert_called_once_with("cpu", model="base")
             traces = json.loads((path / "raw/d24.json").read_text())
             self.assertEqual(len(traces["cases"]), 10)
             self.assertEqual(len(traces["cases"]["0"]["view_tours"]), 8)
             self.assertFalse((path / "raw/d24_scale.json").exists())
+            self.assertFalse((path / "raw/multi.json").exists())
+
+    def test_default_predict_only_uses_multi_and_the_two_npz_files(self):
+        self.addCleanup(torch.set_num_threads, torch.get_num_threads())
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            xy = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=np.float32)
+            matrix = np.array([[0, 1, 2, 9], [1, 0, 1, 3], [2, 1, 0, 1], [9, 3, 1, 0]])
+            np.savez(path / "inputs_xy.npz", example=xy)
+            np.savez(path / "distances.npz", example=matrix)
+            with patch("builtins.print"):
+                run.main(["--device", "cpu", "--data", tmp, "--output", tmp, "--predict-only"])
+            self.assertEqual(list((path / "raw").glob("*.json")), [path / "raw/multi.json"])
+            raw = json.loads((path / "raw/multi.json").read_text())
+            row = raw["cases"]["example"]
+            self.assertEqual(row["view_ids"], list(range(8)))
+            self.assertEqual(row["strategy_codes"], [0, 0, 1, 1, 2, 2, 3, 3])
+            views = row["view_tours"]
+            lengths = [sum(matrix[t[i-1], t[i]] for i in range(len(t))) for t in views]
+            result = json.loads((path / "multi_tours.json").read_text())["example"]
+            self.assertEqual(result, [c + 1 for c in views[np.argmin(lengths)]])
+            self.assertEqual(sorted(result), [1, 2, 3, 4])
+            row["strategy_codes"] = [0] * 8
+            with self.assertRaisesRegex(ValueError, "fixed Multi"):
+                score.check_run(raw, "multi", raw["inputs_sha256"], ["example"])
 
     def test_bundled_traces_match_checksums_and_replay_every_edge(self):
         reference = json.loads((score.ROOT / "validation10/summary.json").read_text(encoding="utf-8"))
         for model, expected in score.WEIGHTS.items():
             f = score.ROOT / "validation10/raw" / (model + ".json")
             raw = json.loads(f.read_text(encoding="utf-8"))
+            score.check_run(raw, model, reference["data_sha256"]["inputs_xy.npz"], raw["cases"])
             self.assertEqual(raw["inputs_sha256"], reference["data_sha256"]["inputs_xy.npz"])
             self.assertEqual(raw["weights"], expected)
             self.assertEqual(raw["rrc"], 0)
