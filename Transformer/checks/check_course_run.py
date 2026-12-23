@@ -36,8 +36,14 @@ class CourseEntryTests(unittest.TestCase):
         with patch.object(torch.cuda, "is_available", return_value=False):
             for variant in (None, "multi", "base", "scale", "hidden"):
                 with self.subTest(model=variant):
-                    self.invoke(*(() if variant is None else ("--model", variant)))
+                    log = self.invoke(*(() if variant is None else ("--model", variant)))
                     row, = json.loads(self.certificate.read_text())
+                    if variant is None:
+                        self.assertGreater(row["seconds"], 0)
+                        self.assertIn("example.tsp | length=444 | time=", log)
+                        self.assertIn("reference=444 | Gap=0.00%", log)
+                        report = self.result.parent / "all_length.txt"
+                        self.assertIn(f"\t444\t{row['seconds']:.6f}\t444\t0.00%", report.read_text())
                     self.assertEqual(row["variant"].split("/")[:2],
                                      [cli.MODEL] if variant == "base" else [cli.MODEL, variant or "multi"])
                     line, = self.result.read_text().splitlines()
@@ -45,6 +51,22 @@ class CourseEntryTests(unittest.TestCase):
                     self.assertEqual(sorted(row["tour"]), list(range(1, 21)))
                     self.assertRegex(line.split()[-1], r"^\d+\.\d{2}%$")
                     self.assertEqual(cli.verify(self.certificate), 1)
+
+    def test_sample_reference_is_used_only_for_matching_coordinates(self):
+        other = self.root / "example.tsp"
+        other.write_text("TYPE: TSP\nDIMENSION: 3\nEDGE_WEIGHT_TYPE: EUC_2D\n"
+                         "NODE_COORD_SECTION\n1 0 0\n2 3 0\n3 0 4\nEOF\n")
+        self.invoke(cli.SAMPLE, other, "--device", "cpu")
+        known, blind = self.result.read_text().splitlines()
+        self.assertTrue(known.endswith(" 0.00%"))
+        self.assertEqual(sorted(blind.split()), ["1", "2", "3"])
+        report = self.result.parent / "all_length.txt"
+        before = report.read_bytes()
+        with patch.object(cli, "load_solver", side_effect=AssertionError):
+            log = self.invoke("--score-only", self.certificate)
+        self.assertIn("length=12 | time=", log)
+        self.assertEqual(log.count("Gap=N/A"), 1)
+        self.assertEqual(report.read_bytes(), before)
 
     def test_explicit_demo_keeps_separate_outputs(self):
         # The demo locates its scale adapter relative to the run.py directory.

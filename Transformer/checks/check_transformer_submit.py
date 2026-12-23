@@ -46,13 +46,24 @@ class TransformerSubmissionTests(unittest.TestCase):
     def test_unscored_output_replaces_old_gap_and_can_be_scored_without_weights(self):
         self.result.write_text("stale 0.00%\n")
         with patch.object(cli, "load_solver", return_value=TriangleSolver()):
-            self.assertIn("unscored", self.invoke(self.first, self.second))
+            log = self.invoke(self.first, self.second)
+            self.assertIn("unscored", log)
+            self.assertIn("b.tsp | length=12 | time=", log)
+            self.assertEqual(log.count("reference=N/A | Gap=N/A"), 2)
         self.assertEqual(self.result.read_text(), "1 2 3\n1 2 3\n")
         rows = json.loads(self.traces.read_text())
         self.assertEqual([row["file"] for row in rows], ["b.tsp", "a.tsp"])
         self.assertEqual([row["length"] for row in rows], [12.0, 3.0])
+        times = [format(row["seconds"], ".6f") for row in rows]
+        report = self.root / "all_length.txt"
+        header = "instance\tlength\tseconds\treference\tgap"
+        self.assertEqual(report.read_text().splitlines(), [
+            header, f"b.tsp\t12\t{times[0]}\tN/A\tN/A", f"a.tsp\t3\t{times[1]}\tN/A\tN/A"])
         with patch.object(cli, "load_solver", side_effect=AssertionError):
-            self.invoke("--score-only", self.traces, "--references", 10, 3)
+            log = self.invoke("--score-only", self.traces, "--references", 10, 3)
+            self.assertIn("reference=10 | Gap=20.00%", log)
+        self.assertEqual(report.read_text().splitlines(), [
+            header, f"b.tsp\t12\t{times[0]}\t10\t20.00%", f"a.tsp\t3\t{times[1]}\t3\t0.00%"])
         self.assertEqual(self.result.read_text(), "1 2 3 20.00%\n1 2 3 0.00%\n")
         self.assertEqual(json.loads(self.traces.read_text()), rows)
 
@@ -61,6 +72,7 @@ class TransformerSubmissionTests(unittest.TestCase):
         with patch.object(cli, "load_solver", return_value=TriangleSolver()):
             self.invoke(self.second, self.first, "--references", 9, 12, output=out)
         self.assertEqual(out.read_text(), "1 2 3 -66.67%\n1 2 3 0.00%\n")
+        self.assertIn("\t9\t-66.67%", (out.parent / "result_length.txt").read_text())
         self.assertEqual(cli.verify(out.with_suffix(".routes.json")), 2)
 
     def test_bad_references_and_conflicting_destinations_never_run_inference(self):
@@ -70,7 +82,7 @@ class TransformerSubmissionTests(unittest.TestCase):
                     self.invoke(self.first, "--references", *refs)
             for args in (("--score-only", self.traces),
                          (self.first, "--score-only", self.traces, "--references", 12),
-                         (self.traces,), (self.result,)):
+                         (self.traces,), (self.result,), (self.root / "all_length.txt",)):
                 with self.subTest(args=args), self.assertRaises(SystemExit):
                     self.invoke(*args)
         self.assertFalse(self.result.exists())

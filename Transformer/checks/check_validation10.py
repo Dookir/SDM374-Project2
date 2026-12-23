@@ -1,4 +1,7 @@
 """Test the portable SDM374 adapter without any course data or GPU."""
+from contextlib import redirect_stdout
+import csv
+from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -54,6 +57,7 @@ class ValidationTests(unittest.TestCase):
             self.assertEqual(len(traces["cases"]["0"]["view_tours"]), 8)
             self.assertFalse((path / "raw/d24_scale.json").exists())
             self.assertFalse((path / "raw/multi.json").exists())
+            self.assertFalse((path / "all_length.txt").exists())
 
     def test_default_predict_only_uses_multi_and_the_two_npz_files(self):
         self.addCleanup(torch.set_num_threads, torch.get_num_threads())
@@ -63,7 +67,7 @@ class ValidationTests(unittest.TestCase):
             matrix = np.array([[0, 1, 2, 9], [1, 0, 1, 3], [2, 1, 0, 1], [9, 3, 1, 0]])
             np.savez(path / "inputs_xy.npz", example=xy)
             np.savez(path / "distances.npz", example=matrix)
-            with patch("builtins.print"):
+            with redirect_stdout(StringIO()) as stream:
                 run.main(["--device", "cpu", "--data", tmp, "--output", tmp, "--predict-only"])
             self.assertEqual(list((path / "raw").glob("*.json")), [path / "raw/multi.json"])
             raw = json.loads((path / "raw/multi.json").read_text())
@@ -75,9 +79,34 @@ class ValidationTests(unittest.TestCase):
             result = json.loads((path / "multi_tours.json").read_text())["example"]
             self.assertEqual(result, [c + 1 for c in views[np.argmin(lengths)]])
             self.assertEqual(sorted(result), [1, 2, 3, 4])
+            length = int(min(lengths))
+            self.assertIn(f"length={length}", stream.getvalue())
+            self.assertIn("Gap=N/A", stream.getvalue())
+            self.assertEqual((path / "multi_length.txt").read_bytes(), (path / "all_length.txt").read_bytes())
+            with (path / "all_length.txt").open(encoding="utf-8-sig") as report:
+                detail, = csv.DictReader(report, delimiter="\t")
+            self.assertEqual(detail["instance"], "example")
+            self.assertEqual(int(detail["length"]), length)
+            self.assertAlmostEqual(float(detail["seconds"]), row["seconds"], places=5)
+            self.assertEqual((detail["reference"], detail["gap"]), ("N/A", "N/A"))
             row["strategy_codes"] = [0] * 8
             with self.assertRaisesRegex(ValueError, "fixed Multi"):
                 score.check_run(raw, "multi", raw["inputs_sha256"], ["example"])
+
+    def test_reports_keep_primary_model_times_and_references(self):
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()) as stream:
+            path = Path(tmp)
+            primary = score.primary_model(("multi", "d24"))
+            score.report_cases(path, "multi", [("val01", 105, 2.75, 100)], primary)
+            score.report_cases(path, "d24", [("val01", 110, 1.5, 100)], primary)
+            self.assertIn("Gap=5.00%", stream.getvalue())
+            self.assertIn("Gap=10.00%", stream.getvalue())
+            self.assertEqual((path / "multi_length.txt").read_bytes(), (path / "all_length.txt").read_bytes())
+            self.assertNotEqual((path / "d24_length.txt").read_bytes(), (path / "all_length.txt").read_bytes())
+            with (path / "all_length.txt").open(encoding="utf-8-sig") as f:
+                detail, = csv.DictReader(f, delimiter="\t")
+            self.assertEqual((detail["reference"], detail["gap"]), ("100", "5.00%"))
+            self.assertEqual(float(detail["seconds"]), 2.75)
 
     def test_bundled_traces_match_checksums_and_replay_every_edge(self):
         reference = json.loads((score.ROOT / "validation10/summary.json").read_text(encoding="utf-8"))

@@ -1,6 +1,7 @@
 /runs/
 /outputs/
 /instances/all_result*.txt
+/instances/all_length.txt
 /instances/all_result*.json
 __pycache__/
 *.pyc

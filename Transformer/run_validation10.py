@@ -11,7 +11,8 @@ from submit_transformer import load_solver
 from tsp_neural.checkpoints import sha256
 from tsp_neural.closing_decode import replay
 from tsp_neural.tour_geometry import synchronize
-from score_validation10 import D24_MODELS, WEIGHTS, check_run, score, select_views
+from score_validation10 import (D24_MODELS, WEIGHTS, check_run, primary_model,
+                                report_cases, score, select_views)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -89,7 +90,7 @@ def export_unscored(data, output, models):
         for model in models:
             raw = json.loads((output / "raw" / (model + ".json")).read_text(encoding="utf-8"))
             check_run(raw, model, digest, matrices.files)
-            tours = {}
+            tours, cases = {}, []
             for name, row in raw["cases"].items():
                 matrix = matrices[name]
                 n = len(row["view_tours"][0])
@@ -97,11 +98,13 @@ def export_unscored(data, output, models):
                         not np.array_equal(matrix, matrix.T) or np.any(matrix.diagonal())
                         or np.any(matrix < 0)):
                     raise ValueError(f"Invalid distance matrix for {name}")
-                tours[name] = select_views(row, 8, matrix, MatrixMetric)[0]
+                tours[name], _, info = select_views(row, 8, matrix, MatrixMetric)
+                cases.append((name, info["lengths"][info["view_index_zero_based"]], row["seconds"], None))
             target = output / (model + "_tours.json")
             tmp = target.with_suffix(".json.tmp")
             tmp.write_text(json.dumps(tours, indent=2) + "\n", encoding="utf-8")
             tmp.replace(target)
+            report_cases(output, model, cases, primary_model(models))
             print(f"Saved {len(tours)} unscored, one-based routes to {target}")
 
 
@@ -125,9 +128,13 @@ def main(argv=None):
     if (args.output / "raw").resolve() == (ROOT / "validation10/raw").resolve():
         parser.error("Choose a fresh output directory to preserve the archived tours")
     generate(args.data / "inputs_xy.npz", args.output / "raw", args.models, args.device)
-    if args.predict_only:
+    if args.decode_only:
+        return
+    if args.predict_only or not (args.data / "reference.csv").is_file():
+        if not args.predict_only:
+            print("No reference.csv supplied. Reporting closed tour lengths without Gap.")
         export_unscored(args.data, args.output, args.models)
-    elif not args.decode_only:
+    else:
         score(args.data, args.output, args.output / "raw", args.models, args.lehd_raw)
 
 

@@ -18,6 +18,7 @@ from tsp_neural.data import instance_id, ttpl_cases
 from tsp_neural.closing_decode import certify_output, distinct_cycles
 from tsp_neural.direct_decode import SINGLE, SQUARE
 from tsp_neural.direct_metrics import Cohort, gap, wtl
+from tsp_neural.reporting import print_result, write_report
 from tsp_neural.tour_geometry import path_lengths, synchronize, validate_tour, view
 
 
@@ -140,7 +141,7 @@ def evaluate(args):
         adapter_digest = sha256(args.lab_weights / "multi.pt")
     directory = args.output or Path("outputs") / f"ttpl-{args.problem_size}-{variant}-{args.views}views"
     inputs = {path.resolve() for path in (args.dataset, args.baseline_jsonl, args.adapter) if path}
-    if any((directory / key).resolve() in inputs for key in ("routes.jsonl", "summary.json")):
+    if any((directory / key).resolve() in inputs for key in ("routes.jsonl", "summary.json", "all_length.txt")):
         raise ValueError("Use an output directory distinct from the input files")
     cohort = tsplib_cohort(args.dataset) if tsplib else Cohort.read(args.dataset)
     if not tsplib and (cohort.points.shape[1] != args.problem_size or not np.isfinite(cohort.points).all()):
@@ -155,6 +156,7 @@ def evaluate(args):
     directory.mkdir(parents=True, exist_ok=True)
     lengths = []
     timings = []
+    details = []
     view_indices = VIEWS[args.views]
     with TemporaryDirectory(dir=directory) as temp:
         routes = Path(temp) / "routes.jsonl"
@@ -182,12 +184,24 @@ def evaluate(args):
                         view_indices = indices
                     elif view_indices != indices:
                         view_indices = None
+                    # Multi synchronizes and times each instance inside solve_many.
+                    # Legacy solvers share batched work across several input graphs.
+                    if model != "multi" or row.get("seconds") is None:
+                        row["seconds"] = seconds / len(points)
+                        averaged = len(points) > 1
+                    else:
+                        averaged = False
                     row.update(id=cohort.keys[i], windows=0, reference=float(references[i]),
-                               seconds=seconds / len(points), view_indices=indices)
+                               seconds_source="batch_mean" if averaged else "instance", view_indices=indices)
                     if tsplib:
                         row.update(name=cohort.families[i], cities=len(coords))
                     if base is not None:
                         row["baseline_length"] = float(base[i])
+                    name = f"{i + 1} {row.get('name', row['id'])}"
+                    if averaged:
+                        name += " [batch mean]"
+                    details.append((name, row["length"], row["seconds"], row["reference"]))
+                    print_result(*details[-1])
                     lengths.append(row["length"])
                     stream.write(json.dumps(row, separators=(",", ":"), allow_nan=False) + "\n")
                 stream.flush()
@@ -213,6 +227,7 @@ def evaluate(args):
                            **wtl(lengths - base[:count]))
         target = Path(temp) / "summary.json"
         target.write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
+        write_report(directory / "all_length.txt", details)
         routes.replace(directory / routes.name)
         target.replace(directory / target.name)
     return summary
@@ -250,7 +265,7 @@ def add_common_args(parser):
     add_model_args(parser)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--limit", type=int, help="Evaluate the first N input rows")
-    parser.add_argument("--output", type=Path, help="Directory for routes.jsonl and summary.json")
+    parser.add_argument("--output", type=Path, help="Directory for all_length.txt, routes.jsonl and summary.json")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda" if torch.cuda.is_available() else "cpu")
     return parser
 

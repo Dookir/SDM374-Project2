@@ -2,7 +2,7 @@
 
 **最终提交模型为 Multi。** 默认运行同一套冻结的 D24 主干和自研多策略几何校准头，每题独立生成八条路线，按题目距离返回其中最短的一条，重建次数为 0。
 
-[下载独立 ZIP](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-multi-v2/Transformer.zip) · [课程入口](lehd/TSP/test_tsp.py) · [权重与配置](selection.json) · [成绩与消融](multi_results.json) · [论文与开源来源](SOURCES.md)
+[下载独立 ZIP](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-multi-v3/Transformer-Multi-v3.zip) · [课程入口](lehd/TSP/test_tsp.py) · [权重与配置](selection.json) · [成绩与消融](multi_results.json) · [论文与开源来源](SOURCES.md)
 
 ## 快速运行
 
@@ -15,7 +15,12 @@ python run.py
 
 若 macOS 上没有 `python` 命令，可将命令中的 `python` 换成 `python3`。也支持 `uv run run.py`。推理无需父仓库、网络下载、额外权重、训练数据或经典求解器。内置 20 城示例读取 [instances/example.tsp](instances/example.tsp)，预期闭环长度为 **444**，Gap 为 **0.00%**。
 
-- `instances/all_result.txt` 是课程格式结果。每题一行，从 1 编号，每城一次，隐式闭环，最后为两位小数的百分比。
+### 在哪里看结果
+
+每题完成后，终端直接显示文件名、闭环总长度 `length`、本题模型推理耗时 `time`（秒）、参考长度 `reference` 和 `Gap`。耗时包含八视图解码，不含模型加载和写文件。总长度计入最后一城回到第一城的边。Gap 按 `100 × (总长度 / 参考长度 − 1)` 计算，保留两位小数。没有参考值时显示 `N/A`。
+
+- **`instances/all_length.txt`** 保存逐题明细，按输入顺序排列。五列以制表符分隔，分别为题名、总长度、秒数、参考长度和 Gap。
+- `instances/all_result.txt` 保留课程格式。每题一行，从 1 编号，每城一次，隐式闭环。有参考值时在行末附两位小数的 Gap，未知时仅写城市序列。
 - `instances/all_result.routes.json` 记录八条原始路线、逐步动作、策略编号和选择结果，便于独立复核。动作按 0 编号。
 - `python verify.py` 检查文件哈希并在 CPU 上运行测试，包括一个实际触发校准的密集点集。只查文件可用 `python verify.py --hashes-only`。
 
@@ -40,7 +45,7 @@ python lehd/TSP/test_tsp.py --problem_size 1000 --projection projection_1k
 python lehd/TSP/test_tsp.py --problem_size 0 --test_in_tsplib True --projection projection_5k
 ```
 
-默认在 `outputs/` 下写入 `routes.jsonl` 和 `summary.json`，打印百分数 `avg_aug_gap`。可用 `--output` 指定目录、`--limit 1` 测首题、`--device cpu` 强制使用 CPU。加入 `--baseline-jsonl` 和同批 LEHD 记录路径，可按坐标标识配对比较。按课程函数的约定，`main_test` 返回参考均长、预测均长和 Gap，第三项在合成题模式为百分数，TTPL TSPLIB 模式为比率。
+默认在 `outputs/` 下的本次评测目录写入逐题明细 `all_length.txt`、`routes.jsonl` 和 `summary.json`，逐题打印结果并汇总百分数 `avg_aug_gap`。可用 `--output` 指定目录、`--limit 1` 测首题、`--device cpu` 强制使用 CPU。加入 `--baseline-jsonl` 和同批 LEHD 记录路径，可按坐标标识配对比较。按课程函数的约定，`main_test` 返回参考均长、预测均长和 Gap，第三项在合成题模式为百分数，TTPL TSPLIB 模式为比率。
 
 接口接受课件的 LEHD 参数。D24 使用等比归一化和全部未访问城市打分，LEHD 的投影、候选截断和逐步视图融合不会改变本模型。非零 `RRC_budget` 与随机插入会被拒绝。大规模题计算开销较高，建议千城评测使用 CUDA。
 
@@ -53,11 +58,13 @@ python run.py instances/example.tsp --references 444 --output runs/example/all_r
 python run.py --score-only runs/example/all_result.routes.json --references 444 --output runs/example/rescored.txt
 ```
 
-多题时将输入文件按顺序列在 `--references` 前，并提供相同数量的参考长度。按原始坐标逐边取整计算闭环长度。除内置样例外，未知参考长度时先输出排列，待有参考值后用第二条命令独立评分。参考值不参与生成。
+多题时将输入文件按顺序列在 `--references` 前，并提供相同数量的参考长度。未知参考值时省略整个 `--references` 选项，仍可查看每题总长度和耗时。程序只对坐标匹配的内置样例自动使用 444。按原始坐标逐边取整计算闭环长度，参考值不参与生成。
+
+保留原始题目与 `.routes.json` 的相对位置，即可用第二条命令复核已生成的路线，沿用原始推理时间，无需重新求解。自定义 `--output runs/example/rescored.txt` 时，明细写到同目录的 `rescored_length.txt`。
 
 ### SDM374 十题验证集
 
-将下列路径替换为老师下发的目录。只预测需要 `inputs_xy.npz` 和 `distances.npz`。程序用官方整数距离矩阵对原始八条路线择短，输出从 1 编号的 JSON，支持 EUC_2D、GEO 和 EXPLICIT。
+将下列路径替换为老师下发的目录。只预测需要 `inputs_xy.npz` 和 `distances.npz`。程序用官方整数距离矩阵对原始八条路线择短，输出从 1 编号的 JSON，支持 EUC_2D、GEO 和 EXPLICIT。逐题结果同时显示在终端并保存到 `runs/validation10/all_length.txt`。缺少 `reference.csv` 或显式使用 `--predict-only` 时，Gap 显示为 `N/A`。
 
 ```bash
 python run_validation10.py --data path/to/TSPLIB_validation_10_SDM374 --predict-only

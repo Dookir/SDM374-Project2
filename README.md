@@ -6,9 +6,9 @@
 
 ## [Transformer 独立运行目录](Transformer/)
 
-[直接下载最终版 Transformer.zip](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-multi-v2/Transformer.zip) · [课程统一接口](Transformer/lehd/TSP/test_tsp.py) · [官方源码](Transformer/official/TSPModel.py) · [Multi 权重](Transformer/weights/multi.pt) · [自研校准头](Transformer/tsp_neural/strategy.py) · [运行与评测说明](Transformer/README.md)
+[直接下载最终版 Transformer-Multi-v3.zip](https://github.com/Dookir/SDM374-Project2/releases/download/transformer-multi-v3/Transformer-Multi-v3.zip) · [课程统一接口](Transformer/lehd/TSP/test_tsp.py) · [官方源码](Transformer/official/TSPModel.py) · [Multi 权重](Transformer/weights/multi.pt) · [自研校准头](Transformer/tsp_neural/strategy.py) · [运行与评测说明](Transformer/README.md)
 
-解压后进入 `Transformer`，运行 `python -m pip install -r requirements.txt` 和 `python run.py`。默认只运行 Multi，输出 `instances/all_result.txt`。样例支持 CPU 离线运行。正式评测请使用老师提供的题目。
+解压后进入 `Transformer`，运行 `python -m pip install -r requirements.txt` 和 `python run.py`。默认只运行 Multi，逐题打印闭环总长度、耗时和可用的 Gap。路线写入 `instances/all_result.txt`，明细写入 `instances/all_length.txt`。样例支持 CPU 离线运行。正式评测请使用老师提供的题目。
 
 **SDM374 评测** · [十题逐题对比](Transformer/validation10/paired.csv) · [四组实测结果](Transformer/multi_results.json) · [历史 D24 对照](benchmarks/sdm374-validation-10/)
 

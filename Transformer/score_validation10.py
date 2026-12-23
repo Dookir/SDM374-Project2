@@ -8,6 +8,7 @@ from pathlib import Path
 
 from tsp_neural.checkpoints import sha256
 from tsp_neural.closing_decode import replay
+from tsp_neural.reporting import print_result, write_report
 
 
 ROOT = Path(__file__).resolve().parent
@@ -70,6 +71,20 @@ def paired(lengths, other):
                 losses=sum(x > 0 for x in differences))
 
 
+def primary_model(models):
+    return next(m for m in ("multi", "d24_scale", "d24") if m in models)
+
+
+def report_cases(output, model, cases, primary):
+    """Use the measured decoding time, including when replaying archived routes."""
+    print(f"{model} | Closed tour lengths and recorded inference times")
+    for case in cases:
+        print_result(*case)
+    write_report(output / f"{model}_length.txt", cases)
+    if model == primary:
+        write_report(output / "all_length.txt", cases)
+
+
 def score(data, output, raw_dir, models=None, lehd_raw=None):
     # Explicit model lists isolate fresh runs from any older files in the output folder.
     if models is None:
@@ -80,6 +95,7 @@ def score(data, output, raw_dir, models=None, lehd_raw=None):
         raise ValueError("Missing raw D24 traces in " + str(raw_dir))
     sources = {m: lehd_raw for m in LEHD_MODELS} if lehd_raw else {}
     sources.update({m: raw_dir for m in D24_MODELS if m in models})
+    ours = primary_model(sources)
     output.mkdir(parents=True, exist_ok=True)
     evaluator = official_module(data / "evaluate.py")
     instances = evaluator.load_instances()
@@ -116,6 +132,10 @@ def score(data, output, raw_dir, models=None, lehd_raw=None):
         for label, tours in outputs.items():
             scores, mean = evaluator.score(tours)
             lengths[label] = {k: v[0] for k, v in scores.items()}
+            if label == model:
+                # View zero has no separate timing. Report only the actual solver output.
+                cases = [(k, scores[k][0], times[k], instances[k][2]) for k in instances]
+                report_cases(output, model, cases, ours)
             save(output / (label + "_tours.json"), tours)
             lines = [" ".join(map(str, tours[k])) + f" {scores[k][2]:.2f}%\n" for k in instances]
             (output / (label + "_all_result.txt")).write_text("".join(lines), encoding="utf-8")
@@ -144,7 +164,6 @@ def score(data, output, raw_dir, models=None, lehd_raw=None):
     labels = ("csv_greedy", "csv_aug8", *sources)
     titles = {"csv_greedy": "CSV Greedy", "csv_aug8": "CSV Aug8", "lehd_fused": "课程 LEHD 融合",
               "lehd_aug8": "LEHD 独立八视图", "d24": "D24", "d24_scale": "D24 校准版", "multi": "Multi"}
-    ours = next(m for m in ("multi", "d24_scale", "d24") if m in sources)
     short = "校准版" if ours == "d24_scale" else titles[ours]
     opponents = [m for m in labels if m not in ("csv_greedy", ours)]
     with (output / "paired.csv").open("w", newline="", encoding="utf-8-sig") as stream:

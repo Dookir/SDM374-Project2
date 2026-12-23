@@ -1,6 +1,5 @@
 """Generate the course's all_result.txt with D24-W128 Multi."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
@@ -8,8 +7,8 @@ import torch
 
 from tsp_neural.checkpoints import sha256
 from tsp_neural.closing_decode import ClosingSolver
-from tsp_neural.data import read_tsp
 from tsp_neural.deep_decoder import DEEP_CONFIGS, DeepDecoder, deep_weights_path
+from tsp_neural.reporting import report_path
 from tsp_neural.submission_format import generate_routes, score_submission, validate_references, verify
 
 
@@ -18,8 +17,6 @@ MODEL = "deep-d24-w128"
 MODEL_ASSETS = ROOT / "weights"
 DEFAULT_MODEL = "multi"
 SAMPLE = ROOT / "instances" / "example.tsp"
-# Only used for scoring the supplied example, independent of comments or line endings.
-EXAMPLE_COORDINATES_SHA256 = "3263b74ccd44a9360a57b864b3af180c02419a8d626179dc6da31c8712514e9d"
 RESULT = ROOT / "instances" / "all_result.txt"
 
 
@@ -78,33 +75,29 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("instances", type=Path, nargs="*", help="Input .tsp files in output order")
     parser.add_argument("--references", type=float, nargs="+",
-                        help="One length per input in order. Without them, new cases get tours only.")
+                        help="One reference length per input in order. Length and time are always reported.")
     parser.add_argument("--score-only", type=Path, metavar="CERTIFICATE",
                         help="Verify and score previously generated routes without loading the model")
     parser.add_argument("--output", type=Path, default=RESULT)
     add_model_args(parser)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args(argv)
-    if args.score_only and (args.instances or args.references is None or args.adapter or args.model is not None):
-        parser.error("--score-only takes --references in certificate order and no input instances or model")
+    if args.score_only and (args.instances or args.adapter or args.model is not None):
+        parser.error("--score-only accepts no input instances or model")
     instances = [] if args.score_only else (args.instances or [SAMPLE])
     output = args.output
     certificate = args.score_only or output.with_suffix(".routes.json")
-    destinations = {output.resolve(), certificate.resolve()}
+    destinations = {output.resolve(), certificate.resolve(), report_path(output).resolve()}
     protected = [*instances, SAMPLE]
     for directory in {MODEL_ASSETS, args.lab_weights}:
         protected.extend(directory.glob("*.pt"))
         protected.append(directory / "frozen.json")
     if args.adapter:
         protected.append(args.adapter)
-    if len(destinations) != 2 or any(path.resolve() in destinations for path in protected):
+    if len(destinations) != 3 or any(path.resolve() in destinations for path in protected):
         parser.error("The input, output, and certificate paths must be distinct")
     try:
         references = args.references
-        if references is None and len(instances) == 1:
-            points = read_tsp(instances[0]).astype("<f8", copy=False)
-            if hashlib.sha256(points.tobytes()).hexdigest() == EXAMPLE_COORDINATES_SHA256:
-                references = [444.0]
         if not args.score_only:
             if references is not None:
                 validate_references(references, len(instances))
@@ -116,13 +109,13 @@ def main(argv=None):
             if args.adapter is not None:
                 label = f"{MODEL}/{solver.model.head.arm}/{sha256(args.adapter)}"
             print(f"{label} | 8 independent views | RRC=0")
-            generate_routes(solver, label, instances, certificate)
+            generate_routes(solver, label, instances, certificate, references=references)
         count = verify(certificate)
-        score_submission(certificate, references, output)
+        unscored = score_submission(certificate, references, output, replay=bool(args.score_only))
     except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
         parser.error(f"{exc}. No new result was written to {output}")
-    if references is None:
-        print(f"Saved {count} verified route(s) to {output} (unscored, Gap omitted).")
+    if unscored:
+        print(f"Saved {count} verified route(s) to {output} ({unscored} unscored, Gap omitted).")
         print(f'Score later with --score-only "{certificate}" --references LENGTH ... --output "{output}"')
     else:
         print(f"Saved {count} verified route(s) with Gap to {output}")
